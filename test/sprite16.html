@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta charset="UTF-8"><title>sprite16</title>
+<style>body{background:#14162b;margin:10px;color:#9aa0c0;font:12px monospace}
+canvas{image-rendering:pixelated;border:1px solid #3a4066;display:block}</style></head>
+<body>
+<canvas id="cv" width="640" height="300" style="width:1280px;height:600px"></canvas>
+<script type="module">
+/* Pagina dev: tutte le pose del nuovo drawFencer a zoom 2 (screenshot QA). */
+const { drawFencer, px, fnt } = await import('../js/sprites.js');
+const PAL_P={suit:'#e8e4d8',trim:'#7fb4ff',mask:'#d8d4c4'};
+const PAL_O={suit:'#b8403a',trim:'#e8a13c',mask:'#d8d4c4'};
+const PAL_D={suit:'#2f2f3a',trim:'#ffd84d',mask:'#caa53a',blade:'#ffd84d',glove:'#2a2a33',deco:'stripe'};
+const c=document.getElementById('cv').getContext('2d');
+c.fillStyle='#191c33';c.fillRect(0,0,640,300);
+const poses=['guard','step','lunge','fleche','feint','parry','ct','blade','remise','hit','breathe','salute','win'];
+let x=40,y=90;
+c.font='10px monospace';
+for(const [i,pose] of poses.entries()){
+  const t=pose==='lunge'||pose==='fleche'?1:(pose==='step'?0.3:0.7);
+  px(c,x-20,y+2,44,3,'#3c3f55');
+  drawFencer(c,x,y,1,i%3===0?PAL_P:i%3===1?PAL_O:PAL_D,pose,t);
+  c.fillStyle='#9aa0c0';c.textAlign='center';c.fillText(pose,x,y+16);
+  x+=88; if(x>600){x=40;y+=105;}
+}
+/* riga finale: fasi dell'affondo + specchiato + statico t=0 */
+px(c,20,285,600,3,'#3c3f55');
+drawFencer(c,60,282,1,PAL_P,'lunge',0.2);
+drawFencer(c,150,282,1,PAL_P,'lunge',0.45);
+drawFencer(c,250,282,1,PAL_P,'lunge',1);
+drawFencer(c,380,282,-1,PAL_O,'guard',0);
+drawFencer(c,470,282,-1,PAL_D,'lunge',1);
+c.fillStyle='#9aa0c0';c.textAlign='center';
+c.fillText('carica',60,297);c.fillText('scatto',150,297);c.fillText('tenuta',250,297);c.fillText('flip t=0',380,297);c.fillText('flip+deco',470,297);
+document.title='ready';
+</script>
+</body>
+</html>

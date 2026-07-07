@@ -11,6 +11,7 @@
 <script type="module">
 const doc=new DOMParser().parseFromString(await (await fetch('../index.html')).text(),'text/html');
 document.body.appendChild(doc.getElementById('app'));
+await document.fonts.ready;   // misura col font pixel effettivo, non col fallback transitorio
 const app=document.getElementById('app'), appR=app.getBoundingClientRect();
 const lines=['app width='+Math.round(appR.width)];
 // mostra ogni schermata e cerca figli che sbordano dal contenitore

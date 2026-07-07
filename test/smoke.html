@@ -342,6 +342,10 @@ try{
   let derr=null;
   try{ sprites.drawFencer(oc.getContext('2d'),60,100,1,{suit:'#fff',trim:'#000',mask:'#ccc',blade:'#ffd84d',glove:'#222',deco:'stripe'},'lunge',0.5); }catch(e){ derr=e; }
   ok('drawFencer con pal estesa non lancia', derr===null);
+  ok('shade: toni derivati validi anche da colori estremi', /^#[0-9a-f]{6}$/.test(sprites.shade('#e8e4d8',0.72))
+     && /^#[0-9a-f]{6}$/.test(sprites.shade('#2f2f3a',1.26)) && sprites.shade('#2f2f3a',1.26)!=='#2f2f3a');
+  ok('poseParams: affondo pieno a t=1 (chiamanti statici)', sprites.poseParams('lunge',1).arm===1 && sprites.poseParams('lunge',1).spread>=15);
+  ok('poseParams: deterministico a t=0 (bob e frame nulli)', sprites.poseParams('guard',0).bob===0 && sprites.poseParams('step',0).frame===0);
   save.saveGame();
   resetCareer('fioretto','Altro');
   ok('resetCareer azzera appearance', G.appearance.suit===null && G.appearance.title===null);

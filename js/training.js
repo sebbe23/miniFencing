@@ -4,7 +4,7 @@
 import { BALANCE, rnd } from './balance.js';
 import { WEAPONS } from './data.js';
 import { G } from './state.js';
-import { px, drawFencer } from './sprites.js';
+import { px, drawFencer, fnt } from './sprites.js';
 import { saveGame } from './save.js';
 import { sfx } from './audio.js';
 
@@ -68,9 +68,9 @@ export function renderTrain(now){
   // il maestro: braccio alzato quando state==='up'
   const pal={suit:'#5a4632',trim:'#d9a441',mask:'#d8d4c4'};
   drawFencer(ctxT,300,192,-1,pal, up?'win':'guard', now/1000);
-  if(up){ ctxT.fillStyle='#ffd84d'; ctxT.font='bold 16px monospace'; ctxT.textAlign='center'; ctxT.fillText('ORA!',300,60); }
+  if(up){ ctxT.fillStyle='#ffd84d'; ctxT.font=fnt(19); ctxT.textAlign='center'; ctxT.fillText('ORA!',300,60); }
   drawFencer(ctxT,160,192,1,{suit:'#e8e4d8',trim:WEAPONS[G.weapon]?.col||'#7fb4ff',mask:'#d8d4c4'},
     t&&t.flash&&now-t.flash<250?'lunge':'guard', now/1000);
-  if(t){ ctxT.fillStyle='#ece5d3'; ctxT.font='bold 12px monospace'; ctxT.textAlign='left';
+  if(t){ ctxT.fillStyle='#ece5d3'; ctxT.font=fnt(15); ctxT.textAlign='left';
     ctxT.fillText('Toccate: '+t.hits+' / '+t.round,14,22); }
 }

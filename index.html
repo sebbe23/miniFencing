@@ -50,19 +50,50 @@
       <h2 id="hubName" style="font-size:20px;color:var(--white)"></h2>
       <div class="small" id="hubSub"></div>
     </div>
-    <div class="menu">
-      <button id="btnTorneo" class="primary">🏆 Carriera</button>
-      <button id="btnSchool">🎖 Scuola di scherma <span id="hubPts" class="ptsBadge"></span></button>
-      <button id="btnLesson">📚 Lezioni col maestro</button>
-      <button id="btnTrain">🎯 Allenamento riflessi</button>
-      <button id="btnSpar">🤺 Sala sparring</button>
-      <button id="btnGloss">📖 Glossario di sala</button>
-      <button id="btnArchive">📓 Archivio tecnico</button>
-      <button id="btnStats">📋 Scheda tiratore</button>
-      <div class="row">
-        <button id="optSfx" class="opt">🔊 SFX</button>
-        <button id="optMusic" class="opt">🎵 Musica</button>
-        <button id="optVibra" class="opt">📳 Vibra</button>
+    <div id="hubGrid">
+      <button id="btnTorneo" class="primary"><span class="qico">🏆</span><span id="btnTorneoLbl">Carriera</span></button>
+      <button id="btnHubTrain"><span class="qico">🎯</span>Allenamento</button>
+      <button id="btnHubAthlete"><span class="qico">🤺</span>Atleta</button>
+      <button id="btnHubArchives"><span class="qico">📖</span>Archivi</button>
+    </div>
+    <div id="hubFoot"><button id="btnHubOpts" title="Opzioni">⚙</button></div>
+    <div class="hubOverlay" id="ovlTrain" hidden>
+      <div class="hubPanel card">
+        <div class="hubPanelHead"><h3>Allenamento</h3><button class="ovlClose ghost">✕</button></div>
+        <div class="menu">
+          <button id="btnLesson">📚 Lezioni col maestro</button>
+          <button id="btnSpar">🤺 Sala sparring</button>
+          <button id="btnTrain">🎯 Allenamento riflessi</button>
+        </div>
+      </div>
+    </div>
+    <div class="hubOverlay" id="ovlAthlete" hidden>
+      <div class="hubPanel card">
+        <div class="hubPanelHead"><h3>Atleta</h3><button class="ovlClose ghost">✕</button></div>
+        <div class="menu">
+          <button id="btnSchool">🎖 Abilità <span id="hubPts" class="ptsBadge"></span></button>
+          <button id="btnStats">📋 Scheda tiratore</button>
+          <button id="btnHubCustom">🎽 Personalizza</button>
+        </div>
+      </div>
+    </div>
+    <div class="hubOverlay" id="ovlArchives" hidden>
+      <div class="hubPanel card">
+        <div class="hubPanelHead"><h3>Archivi</h3><button class="ovlClose ghost">✕</button></div>
+        <div class="menu">
+          <button id="btnGloss">📖 Glossario di sala</button>
+          <button id="btnArchive">📓 Archivio tecnico</button>
+        </div>
+      </div>
+    </div>
+    <div class="hubOverlay" id="ovlOpts" hidden>
+      <div class="hubPanel card">
+        <div class="hubPanelHead"><h3>Opzioni</h3><button class="ovlClose ghost">✕</button></div>
+        <div class="row">
+          <button id="optSfx" class="opt">🔊 SFX</button>
+          <button id="optMusic" class="opt">🎵 Musica</button>
+          <button id="optVibra" class="opt">📳 Vibra</button>
+        </div>
       </div>
     </div>
   </section>
@@ -138,7 +169,7 @@
 
   <!-- ============ SCUOLA DI SCHERMA ============ -->
   <section id="scrSchool" class="screen">
-    <div><div class="eyebrow">Scuola di scherma</div><h2 style="font-size:18px" id="schTitle">Allenati e cresci</h2>
+    <div><div class="eyebrow">Abilità</div><h2 style="font-size:18px" id="schTitle">Allenati e cresci</h2>
     <div class="small">Punti allenamento: <b id="schPts" class="ptsBig">0</b> ◆ · +1 statistica = 1 ◆ · perk = 2–3 ◆</div></div>
     <div id="schBanner" hidden></div>
     <div class="card" id="schStats"></div>

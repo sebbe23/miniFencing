@@ -8,7 +8,7 @@ import { G, archUnlocked } from './state.js';
 import { CIRCUITS, currentCircuit, roundName, newBracket, careerNodes } from './career.js';
 import { PERKS, sogliaOf } from './perks.js';
 import { openSchool } from './school.js';
-import { drawFencer } from './sprites.js';
+import { drawFencer, fnt } from './sprites.js';
 import { drawHub, drawPodium } from './scenes.js';
 import { validActs, DIST_LBL, gapToDist } from './combat.js';
 import { readSave, loadGame, saveGame } from './save.js';
@@ -18,6 +18,7 @@ import { playerPal, currentTitle } from './customize.js';
 import { boutMusicName } from './themes.js';
 
 export function show(id){
+  document.querySelectorAll('.hubOverlay').forEach(o=>o.hidden=true);
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
   document.getElementById(id).classList.add('on');
   G.screen=id;
@@ -93,7 +94,7 @@ export function refreshHub(){
   const honor=currentTitle();
   document.getElementById('hubSub').textContent=(honor?'«'+honor+'» · ':'')+(G.elite?'CAMPIONE DEL MONDO · ':'')+c.nome+
     ' · Torneo '+(G.tourn+1)+'/'+c.tornei+' · '+G.wins+'V – '+G.losses+'S · Titoli '+G.titles;
-  document.getElementById('btnTorneo').textContent='🏆 Carriera'+(G.elite?' (élite)':'');
+  document.getElementById('btnTorneoLbl').textContent='Carriera'+(G.elite?' (élite)':'');
   document.getElementById('hubPts').textContent=G.pts>0?'◆ '+G.pts:'';
   refreshOpts();
   drawHub();
@@ -265,14 +266,14 @@ export function openStats(){
   c.fillStyle='#403222'; c.fillRect(0,104,480,16);
   c.save(); c.scale(2,2); drawFencer(c,42,52,1,playerPal(),'salute',0); c.restore();
   for(let i=0;i<Math.min(8,G.titles);i++){ c.fillStyle='#d9a441'; c.fillRect(210+i*30,68,12,22); c.fillStyle='#8f6e2e'; c.fillRect(207+i*30,88,18,4); }
-  if(!G.titles){ c.fillStyle='#565a78'; c.font='9px monospace'; c.fillText('(bacheca vuota)',220,84); }
+  if(!G.titles){ c.fillStyle='#565a78'; c.font=fnt(12); c.fillText('(bacheca vuota)',220,84); }
   let html='';
   for(const k of ['vel','tec','rif','con']){
     let pips=''; for(let i=0;i<Math.min(12,G.stats[k]);i++)pips+='<span class="pip on"></span>';
     html+='<div class="statrow"><span class="sname">'+STAT_NAMES[k]+'</span><span class="sval">'+G.stats[k]+'</span><span class="pips">'+pips+'</span></div>';
   }
   const perkList=Object.keys(G.perks).map(id=>PERKS[id]?PERKS[id].nome:null).filter(Boolean);
-  html+='<div class="small" style="margin-top:8px">Perk attivi: '+(perkList.length?perkList.join(' · '):'nessuno — passa dalla Scuola di scherma')+'</div>';
+  html+='<div class="small" style="margin-top:8px">Perk attivi: '+(perkList.length?perkList.join(' · '):'nessuno — passa da Abilità')+'</div>';
   html+='<div class="small" style="margin-top:4px">Bersaglio valido ('+WEAPONS[G.weapon].label+'): '+WEAPONS[G.weapon].desc+
     (WEAPONS[G.weapon].conv?' · convenzione attiva: nelle doppie decide la priorità.':' · niente convenzione: il colpo doppio vale per entrambi.')+
     '</div><div class="small">Record: '+G.wins+'V – '+G.losses+'S · Titoli: '+G.titles+' · ◆ '+G.pts+'</div>';

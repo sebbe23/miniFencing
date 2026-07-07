@@ -6,7 +6,7 @@
    ============================================================ */
 import { G } from './state.js';
 import { WEAPONS } from './data.js';
-import { drawFencer } from './sprites.js';
+import { drawFencer, fnt } from './sprites.js';
 import { show } from './ui.js';
 import { saveGame } from './save.js';
 import { sfx } from './audio.js';
@@ -72,9 +72,9 @@ function drawPreview(){
   drawFencer(c,170,62,1,playerPal(),'lunge',1);
   c.restore();
   const t=currentTitle();
-  c.fillStyle='#d9a441'; c.font='bold 11px monospace'; c.textAlign='right';
+  c.fillStyle='#d9a441'; c.font=fnt(14); c.textAlign='right';
   c.fillText((G.name||'').toUpperCase(),466,24);
-  if(t){ c.fillStyle='#ffd84d'; c.font='9px monospace'; c.fillText('«'+t+'»',466,38); }
+  if(t){ c.fillStyle='#ffd84d'; c.font=fnt(12); c.fillText('«'+t+'»',466,38); }
 }
 
 export function openCustomize(){

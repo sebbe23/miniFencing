@@ -226,7 +226,7 @@ const GLOSS_ACTS=[
   ['RM','Rimessa della punta dopo un attacco andato a vuoto. Valida solo se il tuo affondo è appena fallito (tasto evidenziato).'],
   ['SF','Guadagna misura e, se l’avversario non avanza, l’INIZIATIVA (priorità nelle armi convenzionali).'],
   ['SB','Rompe la misura: gli attacchi lunghi cadono nel vuoto e chi ha affondato resta scoperto.'],
-  ['BR','Recupera 34 di pressione, 2 usi per assalto (di più coi perk della Scuola). Sotto pressione alta perdi i tell e il timer si accorcia del 30%.']
+  ['BR','Recupera 34 di pressione, 2 usi per assalto (di più coi perk di Abilità). Sotto pressione alta perdi i tell e il timer si accorcia del 30%.']
 ];
 export function openGlossary(){
   const body=document.getElementById('glossBody');
@@ -240,8 +240,8 @@ export function openGlossary(){
   html+='<div class="small" style="margin:6px 0">Ogni schermidore ha un TELL: un gesto che tradisce l’azione in arrivo. Osserva 8 tempi dello stesso archetipo per sbloccarne la scheda nell’Archivio: da lì in poi il tell viene evidenziato in giallo.</div>';
   html+='<div class="small" style="margin:6px 0">La PRESSIONE sale quando subisci. Sopra 70: timer −30% e niente tell. Respira per calare, o chiudi il tempo a tuo favore.</div>';
   html+='<h3 style="margin-top:10px">Crescere</h3>';
-  html+='<div class="small" style="margin:6px 0">I <b style="color:var(--ink)">PUNTI ALLENAMENTO ◆</b> arrivano da assalti vinti (+2), capitoli di lezione completati (+1) e dal minigioco dei riflessi (+1, una volta). Spendili nella <b style="color:var(--ink)">SCUOLA DI SCHERMA</b>: +1 a una statistica costa 1 ◆, i perk costano 2–3 ◆.</div>';
-  html+='<div class="small" style="margin:6px 0">Le statistiche a 5 e a 8 sbloccano <b style="color:var(--ink)">SOGLIE</b>: bonus automatici con nome e effetto (li vedi nella Scuola).</div>';
+  html+='<div class="small" style="margin:6px 0">I <b style="color:var(--ink)">PUNTI ALLENAMENTO ◆</b> arrivano da assalti vinti (+2), capitoli di lezione completati (+1) e dal minigioco dei riflessi (+1, una volta). Spendili in <b style="color:var(--ink)">ABILITÀ</b>: +1 a una statistica costa 1 ◆, i perk costano 2–3 ◆.</div>';
+  html+='<div class="small" style="margin:6px 0">Le statistiche a 5 e a 8 sbloccano <b style="color:var(--ink)">SOGLIE</b>: bonus automatici con nome e effetto (li vedi in Abilità).</div>';
   body.innerHTML=html;
   if(G.bout) G.bout.pauseAt=performance.now();
   show('scrGloss');

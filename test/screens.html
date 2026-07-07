@@ -19,7 +19,9 @@ localStorage.clear();
 resetCareer('fioretto','Demo');
 G.titles=2;
 const s=new URLSearchParams(location.search).get('s')||'title';
-if(s==='hub'){ show('scrHub'); refreshHub(); }
+if(s==='hub'){ G.pts=3; show('scrHub'); refreshHub();
+  const ovl=new URLSearchParams(location.search).get('ovl'); // es. ?s=hub&ovl=Train|Athlete|Archives|Opts
+  if(ovl) document.getElementById('ovl'+ovl).hidden=false; }
 else if(s==='bracket'){ G.circuit=1; newBracket(); G.bracket.round=1; G.bracket.results=['5–2']; openBracket(); }
 else if(s==='career'){ G.circuit=1; G.tourn=1; G.rival={arch:'vet',nome:'H. Yamamoto',pal:null}; openCareer(); }
 else if(s==='school'){ G.pts=5; G.stats.vel=5; G.perks={A1:true}; openSchool(null); }
