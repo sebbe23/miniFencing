@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>TOCCATA! — Fencing RPG</title>
+<meta name="description" content="Un GDR di scherma a turni: distanza, pedana, convenzione. Una stoccata alla volta.">
+<meta name="theme-color" content="#14162b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ TITLE ============ -->
+  <section id="scrTitle" class="screen on">
+    <canvas id="cvTitle" width="480" height="180"></canvas>
+    <div>
+      <div class="eyebrow">Un GDR di scherma a turni</div>
+      <h1 class="title-big">TOCCATA!</h1>
+      <div class="small">Distanza, pedana, convenzione. Una stoccata alla volta.</div>
+    </div>
+    <div id="saveList" class="menu" style="display:none"></div>
+    <div class="card">
+      <h3>Nome del tiratore</h3>
+      <input id="inName" type="text" maxlength="14" value="Tiratore" autocomplete="off">
+    </div>
+    <div class="card">
+      <h3>Scegli l'arma</h3>
+      <div class="wpick">
+        <button data-w="fioretto"><span class="ico">🤺</span><span class="wname">Fioretto</span><span class="wtag">Tecnico. Finte e parate. Convenzione.</span></button>
+        <button data-w="spada"><span class="ico">⚔️</span><span class="wname">Spada</span><span class="wtag">Paziente. Niente priorità: la doppia vale.</span></button>
+        <button data-w="sciabola"><span class="ico">🗡️</span><span class="wname">Sciabola</span><span class="wtag">Aggressiva. Frecciata, tempi stretti.</span></button>
+      </div>
+    </div>
+    <button id="btnStart" class="primary">Entra in sala d'armi</button>
+    <button id="btnQuick">⚡ Subito in pedana (salta la lezione)</button>
+  </section>
+
+  <!-- ============ HUB ============ -->
+  <section id="scrHub" class="screen">
+    <canvas id="cvHub" width="480" height="170"></canvas>
+    <div>
+      <div class="eyebrow">Sala d'Armi</div>
+      <h2 id="hubName" style="font-size:20px;color:var(--white)"></h2>
+      <div class="small" id="hubSub"></div>
+    </div>
+    <div class="menu">
+      <button id="btnTorneo" class="primary">🏆 Carriera</button>
+      <button id="btnSchool">🎖 Scuola di scherma <span id="hubPts" class="ptsBadge"></span></button>
+      <button id="btnLesson">📚 Lezioni col maestro</button>
+      <button id="btnTrain">🎯 Allenamento riflessi</button>
+      <button id="btnSpar">🤺 Sala sparring</button>
+      <button id="btnGloss">📖 Glossario di sala</button>
+      <button id="btnArchive">📓 Archivio tecnico</button>
+      <button id="btnStats">📋 Scheda tiratore</button>
+      <div class="row">
+        <button id="optSfx" class="opt">🔊 SFX</button>
+        <button id="optMusic" class="opt">🎵 Musica</button>
+        <button id="optVibra" class="opt">📳 Vibra</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CARRIERA (mappa) ============ -->
+  <section id="scrCareer" class="screen">
+    <div><div class="eyebrow">Carriera</div><h2 id="carTitle" style="font-size:18px"></h2>
+    <div class="small" id="carSub"></div></div>
+    <div id="carMap"></div>
+    <button id="btnCarBack" class="ghost">← Sala d'armi</button>
+  </section>
+
+  <!-- ============ BRACKET ============ -->
+  <section id="scrBracket" class="screen">
+    <div><div class="eyebrow" id="brkEyebrow">Tabellone</div><h2 id="brkTitle" style="font-size:18px"></h2></div>
+    <div class="card bracket" id="brkList"></div>
+    <button id="btnFight" class="primary">In pedana!</button>
+    <button id="btnBrkBack" class="ghost">← Carriera</button>
+  </section>
+
+  <!-- ============ BOUT ============ -->
+  <section id="scrBout" class="screen">
+    <div class="stageCol">
+      <div id="boutTop">
+        <div id="distLbl">—</div>
+        <button id="btnScout" class="ghost" style="min-height:40px;padding:4px 10px;flex:none">📓</button>
+        <button id="btnBoutGloss" class="ghost" style="min-height:40px;padding:4px 10px;flex:none">?</button>
+        <div id="timerWrap"><span id="timerTxt">·</span></div>
+      </div>
+      <canvas id="cv" width="480" height="270"></canvas>
+      <div id="verdict"><span class="vmark">▌</span><span id="verdictTxt">In guardia. Pronti? … A voi!</span></div>
+    </div>
+    <div class="ctrlCol">
+      <div id="pressWrap">PRESSIONE <div id="pressBar"><div id="pressFill"></div></div><span id="pressVal">0</span></div>
+      <div class="card" id="scoutPanel" hidden></div>
+      <div id="moveRow">
+        <button id="aSB"><span class="ico">◀</span> Passo indietro</button>
+        <button id="aSF">Passo avanti <span class="ico">▶</span></button>
+        <button id="aBR">😮‍💨 Respira (<span id="brLeft">2</span>)</button>
+      </div>
+      <div id="actions">
+        <button id="aAT"><span class="ico">➹</span>Attacco</button>
+        <button id="aFA"><span class="ico">〰️</span>Finta+att.</button>
+        <button id="aPR"><span class="ico">⛨</span>Parata-risp.</button>
+        <button id="aCT"><span class="ico">✦</span>Controtempo</button>
+        <button id="aPF"><span class="ico">⚙</span>Presa di ferro</button>
+        <button id="aRM"><span class="ico">↻</span>Remise</button>
+        <button id="btnQuit" class="ghost" style="grid-column:span 2">Abbandona</button>
+      </div>
+      <button id="contBtn" class="primary">Prossimo tempo ▶</button>
+      <footer>Tastiera: ◀▶ passi · 1 att · 2 finta · 3 parata · 4 controtempo · 5 ferro · 6 remise · B respira · Invio continua</footer>
+    </div>
+  </section>
+
+  <!-- ============ TRAINING ============ -->
+  <section id="scrTrain" class="screen">
+    <div><div class="eyebrow">Allenamento</div><h2 style="font-size:18px">Riflessi col maestro</h2>
+    <div class="small">Quando il maestro alza il braccio, tocca subito lo schermo (o premi SPAZIO). 10 round.</div></div>
+    <canvas id="cvTrain" width="480" height="220"></canvas>
+    <div class="card" id="trainMsg">Tocca «Via» per iniziare.</div>
+    <button id="btnTrainGo" class="primary">Via</button>
+    <button id="btnTrainBack" class="ghost">← Sala d'armi</button>
+  </section>
+
+  <!-- ============ RIEPILOGO ASSALTO ============ -->
+  <section id="scrSummary" class="screen">
+    <div><div class="eyebrow">Fine assalto</div><h2 id="sumTitle" style="font-size:20px"></h2>
+    <div class="small" id="sumSub"></div></div>
+    <div class="card" id="sumBody"></div>
+    <div class="card" id="sumMaestro"></div>
+    <button id="btnSumGo" class="primary">Continua ▶</button>
+  </section>
+
+  <!-- ============ SCUOLA DI SCHERMA ============ -->
+  <section id="scrSchool" class="screen">
+    <div><div class="eyebrow">Scuola di scherma</div><h2 style="font-size:18px" id="schTitle">Allenati e cresci</h2>
+    <div class="small">Punti allenamento: <b id="schPts" class="ptsBig">0</b> ◆ · +1 statistica = 1 ◆ · perk = 2–3 ◆</div></div>
+    <div id="schBanner" hidden></div>
+    <div class="card" id="schStats"></div>
+    <div id="schTree"></div>
+    <div class="card" id="schDetail" hidden></div>
+    <button id="btnSchDone" class="primary">Continua</button>
+  </section>
+
+  <!-- ============ LEZIONI (capitoli) ============ -->
+  <section id="scrLessons" class="screen">
+    <div><div class="eyebrow">Lezioni col maestro</div><h2 style="font-size:18px">I capitoli della scherma</h2>
+    <div class="small" id="lessSub"></div></div>
+    <div id="lessList" class="menu"></div>
+    <button id="btnLessBack" class="ghost">← Sala d'armi</button>
+  </section>
+
+  <!-- ============ ARCHIVE ============ -->
+  <section id="scrArchive" class="screen">
+    <div><div class="eyebrow">Archivio tecnico</div><h2 style="font-size:18px">Quaderno degli avversari</h2>
+    <div class="small">Osserva 8 tempi dello stesso schermidore per compilarne la scheda: da lì in poi i suoi tell lampeggiano in giallo.</div></div>
+    <div id="archList" class="menu"></div>
+    <button id="btnArchBack" class="ghost">← Sala d'armi</button>
+  </section>
+
+  <!-- ============ SPARRING ============ -->
+  <section id="scrSpar" class="screen">
+    <div><div class="eyebrow">Sala sparring</div><h2 style="font-size:18px">Rivincite libere</h2>
+    <div class="small" id="sparSub"></div></div>
+    <div class="row" id="sparLvls"></div>
+    <div id="sparList" class="menu"></div>
+    <button id="btnSparBack" class="ghost">← Sala d'armi</button>
+  </section>
+
+  <!-- ============ GLOSSARIO ============ -->
+  <section id="scrGloss" class="screen">
+    <div><div class="eyebrow">Glossario di sala</div><h2 style="font-size:18px">Regole e azioni</h2></div>
+    <div class="card" id="glossBody"></div>
+    <button id="btnGlossBack" class="ghost">← Indietro</button>
+  </section>
+
+  <!-- ============ PROFILO ATLETA ============ -->
+  <section id="scrStats" class="screen">
+    <div><div class="eyebrow">Profilo atleta</div><h2 style="font-size:18px" id="stName"></h2>
+    <div class="small" id="stTitle" style="color:var(--brass)"></div></div>
+    <canvas id="cvProfile" width="480" height="120"></canvas>
+    <div class="card" id="stBody"></div>
+    <button id="btnCustom">🎽 Personalizza</button>
+    <button id="btnStatsBack" class="ghost">← Sala d'armi</button>
+  </section>
+
+  <!-- ============ PERSONALIZZA ============ -->
+  <section id="scrCustom" class="screen">
+    <div><div class="eyebrow">Personalizza</div><h2 style="font-size:18px">Il tuo stile</h2>
+    <div class="small">Si sblocca vincendo tornei e imprese. Solo estetica: in pedana conta la scherma.</div></div>
+    <canvas id="cvCustom" width="480" height="140"></canvas>
+    <div id="cusBody" class="menu"></div>
+    <button id="btnCustomBack" class="ghost">← Profilo</button>
+  </section>
+
+  <!-- ============ VICTORY ============ -->
+  <section id="scrWin" class="screen">
+    <canvas id="cvWin" width="480" height="200"></canvas>
+    <div><div class="eyebrow">Podio</div><h2 id="winTitle" style="font-size:22px;color:var(--brass)">CAMPIONE</h2>
+    <div class="small" id="winSub"></div></div>
+    <button id="btnNextTier" class="primary">Continua</button>
+    <button id="btnWinHub" class="ghost">← Sala d'armi</button>
+  </section>
+
+  <!-- ============ MODALE CONFERMA ============ -->
+  <div id="modalWrap" hidden>
+    <div class="card" id="modalBox">
+      <div id="modalTxt" style="margin-bottom:10px"></div>
+      <div class="row"><button id="modalYes" class="primary">Sì</button><button id="modalNo">No</button></div>
+    </div>
+  </div>
+
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

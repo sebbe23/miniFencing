@@ -1,0 +1,51 @@
+/* ============================================================
+   === IA ===  scelta azione avversario e statistiche scalate
+   ============================================================ */
+import { BALANCE, rnd, pick } from './balance.js';
+import { ARCH } from './archetypes.js';
+import { G } from './state.js';
+import { gapToDist, validActs } from './combat.js';
+
+export function oppStats(opp){ // statistiche IA scalate da difficoltà
+  const d=opp.diff, a=ARCH[opp.arch];
+  const s={vel:3,tec:3,rif:3,con:3};
+  for(const k in (a.bias||{})) s[k]+=a.bias[k];
+  for(const k in s) s[k]=Math.round(s[k]+d*0.9);
+  return s;
+}
+
+export function aiChoose(){
+  const b=G.bout, gap=b.pos[1]-b.pos[0];
+  const last=b.lastActs[0].slice(-6), all=b.lastActs[0];
+  const atAll=all.filter(a=>a==='AT').length;
+  const ctx={
+    dist:gapToDist(gap), prio:b.prio,
+    iMissed:b.missed[1], myPress:b.pressure[1],
+    pisteLow: b.pos[1] >= BALANCE.PISTE-3,
+    heFeints: last.filter(a=>a==='FA').length>=2,
+    heAttacks: last.filter(a=>a==='AT').length>=2 || (atAll>=3 && atAll/Math.max(1,all.length)>=0.35)
+  };
+  const w=b.arch.base(ctx), valid=validActs(1);
+  // adattamento extra ai pattern del giocatore (cresce col tier; il Veterano legge il doppio)
+  const adapt=(0.9+G.tier*0.5)*(b.arch.adaptMul||1);
+  const last5=last.slice(-5);
+  const spam={AT:'PR',FA:'CT',PR:'FA',CT:'AT',PF:'FA',SB:'SF'};
+  for(const a in spam){ if(last5.filter(x=>x===a).length>=3 && w[spam[a]]!=null) w[spam[a]]+=4*adapt; }
+  // esposto? punisci
+  if(b.exposed[0]){ w.AT=(w.AT||0)+4; w.PR=(w.PR||0)+2; }
+  // modulazione per distanza (SEMPRE per ultima): non si para l'aria a fuori misura
+  if(ctx.dist>=4){ for(const k of ['PR','CT','PF','RM']) w[k]=0; w.SF=(w.SF||1)+2; }
+  else if(ctx.dist===3){ for(const k of ['PR','CT','PF','RM']) w[k]=(w[k]||0)*0.35; }
+  if(ctx.heAttacks&&ctx.dist<=2) w.SF=(w.SF||0)*0.3; // non camminare addosso a chi attacca sempre
+  if(ctx.heAttacks&&ctx.dist===3){ w.SF=(w.SF||0)*0.25; w.SB=(w.SB||0)+2.5; w.PR=(w.PR||0)+1.5; }
+  const noise=Math.max(BALANCE.AI_NOISE_MIN, (BALANCE.AI_NOISE_BASE-G.tier*BALANCE.AI_NOISE_STEP)*(b.arch.noiseMul||1));
+  if(rnd()<noise){ let pool=[...valid].filter(a=>a!=='BR');
+    if(ctx.dist>=4) pool=pool.filter(a=>!['PR','CT'].includes(a));
+    return pick(pool); }
+  let tot=0; const ws=[];
+  for(const a of valid){ const x=Math.max(0,w[a]||0); ws.push([a,x]); tot+=x; }
+  if(tot<=0) return 'SB';
+  let r=rnd()*tot;
+  for(const[a,x]of ws){ r-=x; if(r<=0) return a; }
+  return ws[ws.length-1][0];
+}

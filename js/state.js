@@ -1,0 +1,47 @@
+/* ============================================================
+   === STATE ===  stato di gioco (persistito da save.js)
+   ============================================================ */
+import { BALANCE } from './balance.js';
+import { ARCH } from './archetypes.js';
+
+export function emptyArchive(){
+  return Object.fromEntries(Object.keys(ARCH).map(k=>[k,{obs:0,counts:{}}]));
+}
+export const G = {
+  screen:'title', weapon:null, name:'Tiratore',
+  stats:{vel:3,tec:3,rif:3,con:3},
+  pts:0,                       // punti allenamento (portafoglio: vittorie, lezioni, riflessi)
+  perks:{},                    // {perkId:true} — perk della Scuola di scherma
+  lessons:{},                  // {capId:true} — capitoli completati
+  trainPassed:false,           // premio una-tantum dei riflessi già riscosso
+  trainBest:0,                 // record del minigioco riflessi
+  wins:0, losses:0, titles:0,
+  tier:0,                      // tornei vinti: scala la difficoltà IA
+  circuit:0, tourn:0,          // progressione carriera (circuito, torneo nel circuito)
+  rival:null,                  // {arch,nome,pal} — appare in ogni finale
+  elite:false,                 // campione del mondo: circuito élite
+  bracket:null,                // {round, opps:[..], results:[]}
+  defeated:{},                 // {archId:true} — battuto almeno una volta in torneo (sblocca lo sparring)
+  sparRewarded:{},             // {archId:true} — premio ◆ dello sparring già riscosso
+  palmares:[],                 // [{c,t,elite,vs,arch,score}] — finali vinte (max 40)
+  streak:0, bestStreak:0,      // vittorie consecutive in carriera
+  appearance:{suit:null,mask:null,blade:null,glove:null,deco:null,title:null}, // null = default; solo estetica
+  archive:emptyArchive(),
+  options:{ music:true, sfx:true, vibra:true },
+  lessonDone:false,
+  bout:null, train:null
+};
+export function resetCareer(weapon,name){
+  G.weapon=weapon; G.name=name;
+  G.stats={vel:3,tec:3,rif:3,con:3}; G.pts=0;
+  G.perks={}; G.lessons={}; G.trainPassed=false; G.trainBest=0;
+  G.wins=0; G.losses=0; G.titles=0; G.tier=0;
+  G.circuit=0; G.tourn=0; G.rival=null; G.elite=false;
+  G.lessonDone=false;
+  G.bracket=null; G.bout=null; G.train=null;
+  G.archive=emptyArchive();
+  G.defeated={}; G.sparRewarded={}; G.palmares=[];
+  G.streak=0; G.bestStreak=0;
+  G.appearance={suit:null,mask:null,blade:null,glove:null,deco:null,title:null};
+}
+export function archUnlocked(id){ const r=G.archive[id]; return !!r && r.obs >= BALANCE.ARCHIVE_UNLOCK; }

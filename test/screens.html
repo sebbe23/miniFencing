@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta charset="UTF-8"><title>screens</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<script type="module">
+const doc=new DOMParser().parseFromString(await (await fetch('../index.html')).text(),'text/html');
+document.body.appendChild(doc.getElementById('app'));
+const { G, resetCareer } = await import('../js/state.js');
+const { newBracket } = await import('../js/career.js');
+const { show, refreshHub, openBracket, openCareer, openSummary } = await import('../js/ui.js');
+const { openSchool } = await import('../js/school.js');
+const { openLessons } = await import('../js/tutorial.js');
+const scenes = await import('../js/scenes.js');
+const combat = await import('../js/combat.js');
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+localStorage.clear();
+resetCareer('fioretto','Demo');
+G.titles=2;
+const s=new URLSearchParams(location.search).get('s')||'title';
+if(s==='hub'){ show('scrHub'); refreshHub(); }
+else if(s==='bracket'){ G.circuit=1; newBracket(); G.bracket.round=1; G.bracket.results=['5–2']; openBracket(); }
+else if(s==='career'){ G.circuit=1; G.tourn=1; G.rival={arch:'vet',nome:'H. Yamamoto',pal:null}; openCareer(); }
+else if(s==='school'){ G.pts=5; G.stats.vel=5; G.perks={A1:true}; openSchool(null); }
+else if(s==='lessons'){ G.tier=1; G.lessons={cap1:true,cap2:true}; openLessons(); }
+else if(s==='summary'){
+  openSummary({won:true,tournamentWon:false,score:[5,3],opp:{arch:'agg',nome:'Brando Ferri'},
+    log:[{aL:'AT',aR:'HS',tL:true,tR:false},{aL:'FA',aR:'PR',tL:true,tR:false},{aL:'HS',aR:'AT',tL:false,tR:true},
+         {aL:'SF',aR:'SB',tL:false,tR:false},{aL:'AT',aR:'PR',tL:false,tR:true},{aL:'PR',aR:'AT',tL:true,tR:false}]});
+}
+else if(s==='bout'){
+  newBracket(); combat.newBout(G.bracket.opps[0]);
+  await sleep(1700);
+  scenes.renderBout(performance.now());
+} else { scenes.drawTitle(); }
+document.title='ready';
+</script>
+</body>
+</html>

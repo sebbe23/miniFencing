@@ -1,0 +1,17 @@
+{
+  "name": "TOCCATA! — Fencing RPG",
+  "short_name": "TOCCATA!",
+  "description": "Un GDR di scherma a turni: distanza, pedana, convenzione. Una stoccata alla volta.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14162b",
+  "theme_color": "#14162b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

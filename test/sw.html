@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta charset="UTF-8"><title>SW test</title></head>
+<body>
+<pre id="out">RUNNING</pre>
+<script>
+(async()=>{
+  const out=document.getElementById('out');
+  try{
+    const reg=await navigator.serviceWorker.register('../sw.js');
+    await navigator.serviceWorker.ready;
+    // verifica che il precache contenga gli asset
+    const keys=await caches.keys();
+    const cache=await caches.open(keys.find(k=>k.startsWith('toccata'))||keys[0]);
+    const entries=await cache.keys();
+    out.textContent=(entries.length>=18?'PASS':'FAIL')+' — service worker installato, '+entries.length+' asset in precache ('+keys.join()+')';
+    await reg.unregister();
+    for(const k of keys) await caches.delete(k);
+  }catch(e){ out.textContent='ERROR — '+e.message; }
+})();
+</script>
+</body>
+</html>

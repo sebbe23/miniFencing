@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta charset="UTF-8"><title>icon gen</title>
+<style>html,body{margin:0;padding:0;overflow:hidden;background:#14162b}canvas{display:block}</style>
+</head>
+<body>
+<script type="module">
+import { px, drawFencer } from '../js/sprites.js';
+const q=new URLSearchParams(location.search);
+const S=parseInt(q.get('size')||'512',10);
+const maskable=q.get('maskable')==='1';
+const cv=document.createElement('canvas'); cv.width=S; cv.height=S;
+cv.style.width=S+'px'; cv.style.height=S+'px';
+document.body.appendChild(cv);
+const c=cv.getContext('2d'); c.imageSmoothingEnabled=false;
+// sfondo notte della sala
+c.fillStyle='#14162b'; c.fillRect(0,0,S,S);
+const u=S/64; // unità pixel-art
+// stelline di rumore
+for(let i=0;i<40;i++){ const x=(i*37)%64, y=(i*23)%22; if((i*7)%5===0) px(c,x*u,y*u,u/2,u/2,'#262b48'); }
+if(!maskable){ // cornice ottone (solo icona normale)
+  c.fillStyle='#d9a441';
+  c.fillRect(0,0,S,u); c.fillRect(0,S-u,S,u); c.fillRect(0,0,u,S); c.fillRect(S-u,0,u,S);
+}
+// pedana
+const py=Math.round(S*0.82);
+px(c,S*0.06,py,S*0.88,u*2.4,'#3c3f55'); px(c,S*0.06,py,S*0.88,u*0.6,'#565a78');
+px(c,S*0.14,py-u,u,u*4,'#d9a441'); px(c,S*0.84,py-u,u,u*4,'#d9a441');
+// lampada rossa dell'apparecchio in alto
+px(c,S*0.62,S*0.12,S*0.20,S*0.11,'#0c0e1c');
+px(c,S*0.645,S*0.14,S*0.15,S*0.07,'#e2453d');
+// schermidore in affondo, scalato (coordinate locali x∈[-12,48], y∈[-52,0])
+const f=maskable?S/100:S/80;
+const cx=S/2-f*18;
+c.save(); c.translate(cx,py+u*0.5); c.scale(f,f);
+drawFencer(c,0,0,1,{suit:'#e8e4d8',trim:'#d9a441',mask:'#d8d4c4'},'lunge',1);
+c.restore();
+document.title='ready';
+</script>
+</body>
+</html>

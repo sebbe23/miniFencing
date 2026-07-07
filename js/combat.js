@@ -1,0 +1,373 @@
+/* ============================================================
+   === COMBAT ===  assalto, turni simultanei, convenzione
+   ============================================================ */
+import { BALANCE, rnd, clamp } from './balance.js';
+import { ACT_INFO, WEAPONS, cellFor, flipCode } from './data.js';
+import { ARCH } from './archetypes.js';
+import { G } from './state.js';
+import { aiChoose, oppStats } from './ai.js';
+import { show, setVerdict, refreshBoutUI, openSummary } from './ui.js';
+import { saveGame } from './save.js';
+import { sfx, heartbeat, music } from './audio.js';
+import { boutMusicName, boutThemeId } from './themes.js';
+import { bonus, pressTakenMul, pressDealtMul, breatheAmount, breatheCount,
+         sogliaOf, offTargetMul, tellAlways, winsAdvanceTie, furiaPrio } from './perks.js';
+
+export const DIST_LBL=['corpo a corpo','misura stretta','misura d’allungo','misura di marcia','fuori misura'];
+export function gapToDist(g){ return clamp(g-1,0,4); }
+
+export function newBout(opp){
+  const a=ARCH[opp.arch];
+  G.bout={
+    opp, arch:a, oppStats:oppStats(opp),
+    weapon:G.weapon, conv:WEAPONS[G.weapon].conv,
+    touches:opp.touches||BALANCE.TOUCHES,
+    score:[0,0], pos:BALANCE.START_POS.slice(),
+    prio:null,                       // 0 = giocatore (sinistra), 1 = avversario
+    missed:[false,false], exposed:[false,false],
+    pressure:[0,0], consecTaken:[0,0], breathe:[breatheCount(0),breatheCount(1)],
+    lastActs:[[],[]],                // storico azioni (per IA adattiva e archivio)
+    log:[],                          // un record per tempo (riepilogo di fine assalto)
+    phase:'intro', timerT0:0, timerDur:BALANCE.TIMER[G.weapon],
+    aiChoice:null, tellOn:false, tellType:null,
+    anim:null, lamps:[null,null],    // 'hit' | 'off'
+    verdict:'', round:0
+  };
+  show('scrBout');
+  document.getElementById('scoutPanel').hidden=true;   // il taccuino si riapre a richiesta
+  setVerdict(opp.rival?'«Ci ritroviamo, '+G.name+'. Questa finale la scrivo io.» — '+opp.nome
+                      :'In guardia. Pronti? … A voi!');
+  G.bout.anim={type:'salute',t0:performance.now(),dur:1500};
+  setTimeout(()=>{ if(G.bout) startChoose(); },1600);
+  refreshBoutUI();
+}
+export function playerStats(){ return G.stats; }
+export function statOf(side,k){ return side===0?G.stats[k]:G.bout.oppStats[k]; }
+
+/* ---------- fase di scelta ---------- */
+export function validActs(side){
+  const b=G.bout, gap=b.pos[1]-b.pos[0], d=gapToDist(gap);
+  const v=new Set(['PR','CT','SB','BR']);
+  if(d>=1) v.add('SF');
+  if(d>=1&&d<=2){ v.add('AT'); v.add('FA'); v.add('PF'); v.add('RM'); }
+  else if(d===3){ v.add('AT'); }                 // marcia / frecciata
+  else if(d===0){ v.add('AT'); v.add('PF'); v.add('RM'); }
+  if((side===0?b.breathe[0]:b.breathe[1])<=0) v.delete('BR');
+  return v;
+}
+/* hook per la lezione col maestro (registrati da tutorial.js) */
+export const hooks={ lessonChoose:null, lessonNext:null };
+
+export function startChoose(){
+  const b=G.bout; b.phase='choose';
+  music(boutMusicName());   // tema del circuito, o tensione su finale/match point (idempotente)
+  if(!b.lesson&&!b.mpCued&&b.score.some(s=>s>=b.touches-1)){ b.mpCued=true; sfx.cue(); }
+  if(b.lesson&&hooks.lessonChoose){
+    b.aiChoice=hooks.lessonChoose(b);   // azione scriptata + istruzioni a schermo
+    b.tellOn=false; b.tellType=null; b.chooseDur=9999;
+  } else {
+    // l'IA sceglie SUBITO: così il tell è veritiero
+    b.aiChoice=aiChoose();
+    const showTell = b.arch.tellActs.includes(b.aiChoice)
+          && rnd() < BALANCE.TELL_SHOW(G.tier)*(b.arch.tellMul||1)
+          && (b.pressure[0] < sogliaOf(0) || tellAlways()); // in affanno i tell spariscono (salvo «Occhio lungo»)
+    b.tellOn=showTell; b.tellType=b.arch.tell;
+    let dur=b.timerDur;
+    if(b.pressure[0]>sogliaOf(0)) dur*=0.7;  // pressione: timer −30%
+    b.chooseDur=dur;
+  }
+  b.timerT0=performance.now(); b.lastTickSec=null;
+  heartbeat(!b.lesson&&b.pressure[0]>sogliaOf(0));
+  document.getElementById('scrBout').classList.add('choosing');
+  refreshBoutUI();
+}
+
+/* ---------- risoluzione del tempo ---------- */
+export function playerAct(a){
+  const b=G.bout;
+  if(!b||b.phase!=='choose') return;
+  if(a!=='HS'&&!validActs(0).has(a)) return;
+  if(b.lessonAllow&&!b.lessonAllow.includes(a)) return; // la lezione guida i tasti (anche da tastiera)
+  b.phase='resolve';
+  document.getElementById('scrBout').classList.remove('choosing');
+  refreshBoutUI();
+  resolveTurn(a, b.aiChoice);
+}
+export function isValidRemise(side){ return G.bout.missed[side]; }
+
+export function resolveTurn(aL,aR){
+  const b=G.bout, P=BALANCE.P;
+  heartbeat(false);
+  b.lastActs[0].push(aL); b.lastActs[1].push(aR);
+  // archivio: osserva l'azione dell'avversario (il maestro della lezione non si scheda)
+  const ar=G.archive[b.arch.id]; if(ar){ ar.obs++; ar.counts[aR]=(ar.counts[aR]||0)+1; }
+  if(aL==='BR') b.breathe[0]--; if(aR==='BR') b.breathe[1]--;
+
+  const ev={touch:[false,false],off:[false,false],annul:false,penalty:null,txt:'',prio:b.prio,moves:[0,0]};
+  const wasExposed=b.exposed.slice(); b.exposed=[false,false];
+  const wasMissed=b.missed.slice();  b.missed=[false,false];
+  const gap0=b.pos[1]-b.pos[0], d0=gapToDist(gap0);
+
+  /* 1 — movimento: i passi si applicano sempre */
+  if(aL==='SF') ev.moves[0]=+1; if(aL==='SB') ev.moves[0]=-1;
+  if(aR==='SF') ev.moves[1]=-1; if(aR==='SB') ev.moves[1]=+1; // destra avanza verso sinistra
+  // iniziativa dal passo avanti
+  if(aL==='SF'&&aR!=='SF') ev.prio=0;
+  if(aR==='SF'&&aL!=='SF') ev.prio=1;
+  if(aL==='SF'&&aR==='SF') ev.prio = statOf(0,'vel')>statOf(1,'vel')?0:statOf(1,'vel')>statOf(0,'vel')?1:(winsAdvanceTie()?0:ev.prio);
+  if(aL==='PF') ev.prio=0; if(aR==='PF') ev.prio=1; // il ferro dà priorità
+  if(aL==='PF'&&aR==='PF') ev.prio=b.prio;
+
+  /* 2 — caso speciale: punizione dell'ESPOSTO (affondo fallito al tempo prima) */
+  let code=null, special=null;
+  const offAtt=['AT','FA','PR']; // PR = la "risposta" sull'esposto
+  if(wasExposed[0]&&offAtt.includes(aR)&&!['SB','PR'].includes(aL)){
+    if(aL==='RM'&&wasMissed[0]){ code='punishVsRemise_R'; } else { special='punish_R'; }
+  } else if(wasExposed[1]&&offAtt.includes(aL)&&!['SB','PR'].includes(aR)){
+    if(aR==='RM'&&wasMissed[1]){ code='punishVsRemise_L'; } else { special='punish_L'; }
+  } else if(wasExposed[0]&&offAtt.includes(aR)&&aL==='SB'){
+    special = (rnd()<P.fugaEsposto+statOf(0,'rif')*P.fugaRif+bonus('esposto'))?'escape_L':'punish_R';
+  } else if(wasExposed[1]&&offAtt.includes(aL)&&aR==='SB'){
+    special = (rnd()<P.fugaEsposto+statOf(1,'rif')*P.fugaRif)?'escape_R':'punish_L';
+  } else if(wasExposed[0]&&offAtt.includes(aR)&&aL==='PR'){
+    special = (rnd()<P.parataEsposto+statOf(0,'rif')*P.parataRif+bonus('esposto'))?'parryback_L':'punish_R';
+  } else if(wasExposed[1]&&offAtt.includes(aL)&&aR==='PR'){
+    special = (rnd()<P.parataEsposto+statOf(1,'rif')*P.parataRif)?'parryback_R':'punish_L';
+  }
+
+  /* 3 — matrice (se nessun caso speciale) */
+  if(!special&&!code){
+    let {code:c,flip}=cellFor(aL,aR); if(flip)c=flipCode(c);
+    // 'V?a:b' — validità della remise di chi la gioca
+    if(c&&c.startsWith('V?')){
+      const m=c.match(/^V\?(.+):([^:]+)$/);
+      const remSide = aL==='RM'?0:1;
+      c = wasMissed[remSide]?m[1]:m[2];
+    }
+    if(c==='V2'){ // remise contro remise
+      const v0=wasMissed[0],v1=wasMissed[1];
+      c = v0&&v1?'D:I': v0?'L': v1?'R':'N';
+    }
+    code=c;
+  }
+
+  /* 4 — celle contese: le stat decidono (nella lezione l'esito è scriptato) */
+  const roll = b.lesson ? () => (b.lessonLuck ?? 0) : rnd;
+  function contested(c){
+    switch(c){
+      case 'C:parata_R':{ let p=P.parataVsAtt+statOf(1,'rif')*P.parataRif; if(b.weapon==='fioretto')p+=0.05; return roll()<p?'R*':'L'; }
+      case 'C:parata_L':{ let p=P.parataVsAtt+statOf(0,'rif')*P.parataRif+bonus('parata'); if(b.weapon==='fioretto')p+=0.05; return roll()<p?'L*':'R'; }
+      case 'C:ct_R':{ let p=P.ctVsAtt+statOf(1,'rif')*P.ctRif+(b.weapon==='spada'?P.ctSpadaBonus:0); return roll()<p?'R':'L'; }
+      case 'C:ct_L':{ let p=P.ctVsAtt+statOf(0,'rif')*P.ctRif+bonus('ct')+(b.weapon==='spada'?P.ctSpadaBonus:0); return roll()<p?'L':'R'; }
+      case 'C:finta_L':{ let p=P.fintaVsParata+statOf(0,'tec')*P.fintaTec-statOf(1,'rif')*P.fintaDifRif+bonus('finta')+(b.weapon==='fioretto'?0.05:0); return roll()<p?'L~':'R*'; }
+      case 'C:finta_R':{ let p=P.fintaVsParata+statOf(1,'tec')*P.fintaTec-statOf(0,'rif')*P.fintaDifRif+(b.weapon==='fioretto'?0.05:0); return roll()<p?'R~':'L*'; }
+      case 'C:ferro_R':{ let p=P.ferroVsFinta+statOf(1,'rif')*P.ferroRif; return roll()<p?'R':'L'; }
+      case 'C:ferro_L':{ let p=P.ferroVsFinta+statOf(0,'rif')*P.ferroRif+bonus('ferro'); return roll()<p?'L':'R'; }
+    }
+    return c;
+  }
+  let tag='';
+  if(code&&code.startsWith('C:')){ code=contested(code); if(code.endsWith('*')){tag='parata';code=code[0];} if(code.endsWith('~')){tag='finta';code=code[0];} }
+
+  /* 5 — frecciata / marcia da misura 3 */
+  if((code==='L'||code==='D:I')&&['AT'].includes(aL)&&d0===3&&!special){
+    if(b.weapon==='sciabola'){
+      if(rnd()>=P.flecheBase+statOf(0,'vel')*P.flecheVel+bonus('fleche')){ code='MISS'; tag='frecciata'; } else tag='frecciata';
+    } else { ev.moves[0]+=1; tag='marcia'; }
+  }
+  if((code==='R'||code==='D:I')&&['AT'].includes(aR)&&d0===3&&!special){
+    if(b.weapon==='sciabola'){
+      if(rnd()>=P.flecheBase+statOf(1,'vel')*P.flecheVel){ code='MISS_R'; tag='frecciata'; } else tag='frecciata';
+    } else { ev.moves[1]-=1; tag='marcia'; }
+  }
+
+  /* 6 — esiti */
+  const NAME=s=>s===0?'SINISTRA':'DESTRA';
+  const an=a=>ACT_INFO[a].n;
+  let baseTxt=an(aL)+' a sinistra, '+an(aR)+' a destra';
+  if(special==='punish_L'||special==='punish_R'){
+    const w=special.endsWith('_L')?0:1;
+    ev.touch[w]=true; ev.prioAward=w;
+    baseTxt=(w===0?an(aL):an(aR))+' sull’avversario scoperto';
+    ev.txt=baseTxt+': stoccata a '+NAME(w)+'.';
+  } else if(special==='escape_L'||special==='escape_R'){
+    ev.txt='Rompe la misura e si salva: nessuna stoccata.';
+  } else if(special==='parryback_L'||special==='parryback_R'){
+    const w=special.endsWith('_L')?0:1; ev.touch[w]=true; ev.prioAward=w; tag='parata';
+    ev.txt='Parata in extremis e risposta: stoccata a '+NAME(w)+'.';
+  } else switch(true){
+    case code==='punishVsRemise_R':{ // risposta contro remise: priorità alla risposta
+      if(b.conv){ ev.touch[1]=true; ev.txt='Remise a sinistra, ma la risposta ha priorità: stoccata a DESTRA.'; }
+      else { ev.touch[0]=ev.touch[1]=true; ev.txt='Remise contro risposta: colpo doppio, punto a entrambi.'; }
+      break; }
+    case code==='punishVsRemise_L':{
+      if(b.conv){ ev.touch[0]=true; ev.txt='Remise a destra, ma la risposta ha priorità: stoccata a SINISTRA.'; }
+      else { ev.touch[0]=ev.touch[1]=true; ev.txt='Remise contro risposta: colpo doppio, punto a entrambi.'; }
+      break; }
+    case code==='L'||code==='R':{
+      const w=code==='L'?0:1; ev.touch[w]=true; ev.prioAward=w;
+      if(tag==='parata') ev.txt=baseTxt+': parata e risposta, stoccata a '+NAME(w)+'.';
+      else if(tag==='finta') ev.txt=baseTxt+': la parata va a vuoto, stoccata a '+NAME(w)+'.';
+      else if(tag==='frecciata') ev.txt=baseTxt+': frecciata a segno, stoccata a '+NAME(w)+'.';
+      else ev.txt=baseTxt+': stoccata a '+NAME(w)+'.';
+      break; }
+    case code==='MISS'||code==='MISS_R':{
+      const w=code==='MISS'?0:1;       // chi ha mancato
+      b.missed[w]=true; b.exposed[w]=true;
+      // l'affondo fallito ti lascia a misura stretta, scoperto
+      if(w===0){ ev.moves[0]+= (aR==='SB'?2:1); } else { ev.moves[1]-= (aL==='SB'?2:1); }
+      ev.txt=baseTxt+': attacco a vuoto, '+(w===0?'sinistra':'destra')+' resta scoperto a misura stretta!';
+      break; }
+    case code==='D:L'||code==='D:R'||code==='D:I':{
+      let pr;
+      if(code==='D:L')pr=0; else if(code==='D:R')pr=1;
+      else { pr=ev.prio; if(pr===null) pr = furiaPrio()?0:statOf(0,'vel')>statOf(1,'vel')?0:statOf(1,'vel')>statOf(0,'vel')?1:null; }
+      if(!b.conv){ // SPADA: niente convenzione
+        ev.touch[0]=ev.touch[1]=true;
+        if(b.score[0]===b.touches-1&&b.score[1]===b.touches-1){
+          ev.annul=true; ev.touch=[false,false];
+          ev.txt=baseTxt+': colpo doppio sul '+(b.touches-1)+' pari — si annulla, si rigioca il tempo.';
+        } else ev.txt=baseTxt+': colpo doppio, punto a entrambi.';
+      } else if(pr===null){
+        ev.txt=baseTxt+': azione simultanea, niente stoccata.';
+      } else {
+        ev.touch[pr]=true; ev.prioAward=pr;
+        const why = code==='D:R'&&pr===1||code==='D:L'&&pr===0 ? 'la presa di ferro dà priorità' :
+                    'priorità a chi ha l’iniziativa';
+        ev.txt=baseTxt+': toccano entrambi, ma '+why+' — punto a '+NAME(pr)+'.';
+      }
+      break; }
+    default: { // 'N'
+      if(aL==='SF'&&aR==='SF') ev.txt='Entrambi guadagnano misura.';
+      else if(aL==='SB'&&aR==='SB') ev.txt='Entrambi rompono la misura.';
+      else if(aL==='BR'||aR==='BR') ev.txt=baseTxt+': un attimo per respirare.';
+      else ev.txt=baseTxt+': nessuna stoccata.';
+    }
+  }
+
+  /* 7 — fuori bersaglio (fioretto: alt; sciabola: a vuoto) — mai nella lezione */
+  if(b.conv&&!b.lesson){
+    const offP=Math.max(0,BALANCE.OFFTARGET[b.weapon]);
+    for(const s of [0,1]){
+      if(ev.touch[s]&&!ev.annul){
+        const p=Math.max(0, offP - statOf(s,'tec')*BALANCE.tecOff)*offTargetMul(s);
+        if(rnd()<p){
+          ev.touch[s]=false; ev.off[s]=true;
+          if(b.weapon==='fioretto') ev.txt='Colpo FUORI BERSAGLIO di '+NAME(s)+': alt, il tempo si annulla.';
+          else ev.txt='Colpo sotto la cintura di '+NAME(s)+': non valido.';
+        }
+      }
+    }
+  }
+
+  /* 8 — movimento e pedana */
+  b.pos[0]=b.pos[0]+ev.moves[0];
+  b.pos[1]=b.pos[1]+ev.moves[1];
+  if(b.pos[1]-b.pos[0]<1){ const mid=(b.pos[0]+b.pos[1])/2; b.pos[0]=Math.floor(mid); b.pos[1]=b.pos[0]+1; }
+  if(b.pos[0]<0){ ev.penalty=0; ev.touch=[false,true]; ev.off=[false,false]; ev.txt='SINISTRA esce dal fondo pedana: stoccata di penalità a DESTRA.'; }
+  if(b.pos[1]>BALANCE.PISTE-1){ ev.penalty=1; ev.touch=[true,false]; ev.off=[false,false]; ev.txt='DESTRA esce dal fondo pedana: stoccata di penalità a SINISTRA.'; }
+  b.pos[0]=clamp(b.pos[0],0,BALANCE.PISTE-2);
+  b.pos[1]=clamp(b.pos[1],1,BALANCE.PISTE-1);
+
+  /* 9 — punteggio, pressione, priorità */
+  const PR=BALANCE.PRESSURE;
+  let scored=false;
+  for(const s of [0,1]) if(ev.touch[s]){
+    b.score[s]++; scored=true;
+    b.consecTaken[s]=0; b.consecTaken[1-s]++;
+    b.pressure[s]=clamp(b.pressure[s]+PR.onScore,0,PR.max);
+    let gain=PR.onHit+(b.consecTaken[1-s]>1?PR.consec*(b.consecTaken[1-s]-1):0);
+    if(b.score[s]===4&&b.score[1-s]<4) gain+=PR.trailingAt4;
+    gain*=Math.max(0.3,1-statOf(1-s,'con')*PR.concRiduzione);
+    gain*=pressTakenMul(1-s)*pressDealtMul(s);
+    b.pressure[1-s]=clamp(b.pressure[1-s]+gain,0,PR.max);
+  }
+  if(aL==='BR') b.pressure[0]=clamp(b.pressure[0]+breatheAmount(0),0,PR.max);
+  if(aR==='BR') b.pressure[1]=clamp(b.pressure[1]+breatheAmount(1),0,PR.max);
+  if(scored||ev.off[0]||ev.off[1]||ev.annul){
+    b.prio=null;
+    if(scored){ b.pos=BALANCE.START_POS.slice(); b.missed=[false,false]; b.exposed=[false,false]; }
+  } else {
+    b.prio = ev.prio!==undefined?ev.prio:b.prio;
+  }
+  b.lamps=[ev.touch[0]?'hit':ev.off[0]?'off':null, ev.touch[1]?'hit':ev.off[1]?'off':null];
+  if(b.log) b.log.push({aL,aR,tL:ev.touch[0],tR:ev.touch[1]});
+
+  /* 10 — animazione e verdetto */
+  b.anim={type:'clash',aL,aR,ev,t0:performance.now(),dur:950};
+  b.tellOn=false;
+  saveGame(); // persiste le osservazioni dell'archivio anche a metà assalto
+  setTimeout(()=>{ if(!G.bout) return;
+    setVerdict(ev.txt);
+    if((ev.touch[0]||ev.touch[1])&&G.options.vibra&&navigator.vibrate) navigator.vibrate(ev.touch[0]&&!ev.touch[1]?[30,40,30]:60);
+    if(ev.touch[0]||ev.touch[1]){ sfx.touch(); if(!b.lesson&&boutThemeId()==='arena') sfx.roar(); }
+    else if(ev.off[0]||ev.off[1]) sfx.off();
+    else if(tag==='parata'||aL==='PF'||aR==='PF'||special==='parryback_L'||special==='parryback_R') sfx.clink();
+    else if(['AT','FA','RM'].includes(aL)||['AT','FA','RM'].includes(aR)) sfx.swish();
+    else if(ev.moves[0]||ev.moves[1]) sfx.step();
+    b.phase='verdict'; refreshBoutUI();
+    const over=b.score[0]>=b.touches||b.score[1]>=b.touches;
+    document.getElementById('contBtn').classList.add('on');
+    document.getElementById('contBtn').textContent = over ? (b.score[0]>b.score[1]?'Vittoria! ▶':'Sconfitta… ▶') : 'Prossimo tempo ▶';
+  },1000);
+}
+export function nextTempo(){
+  const b=G.bout; if(!b||b.phase!=='verdict')return;
+  document.getElementById('contBtn').classList.remove('on');
+  if(b.lesson&&hooks.lessonNext){ hooks.lessonNext(); return; }
+  if(b.score[0]>=b.touches||b.score[1]>=b.touches){ endBout(); return; }
+  b.lamps=[null,null]; b.anim=null;
+  startChoose();
+}
+export function endBout(){
+  const b=G.bout, won=b.score[0]>b.score[1];
+  heartbeat(false);
+  if(won) sfx.win(); else sfx.lose();
+  const sum={won, score:b.score.slice(), log:b.log||[], opp:b.opp, spar:!!b.opp.spar};
+  if(b.opp.spar){
+    // sparring: nessun effetto su carriera e record; ◆ +1 solo alla prima vittoria per archetipo
+    if(won&&!G.sparRewarded[b.opp.arch]){ G.sparRewarded[b.opp.arch]=true; G.pts+=1; sum.sparReward=true; }
+    G.bout=null; saveGame(); openSummary(sum); return;
+  }
+  if(won){
+    G.defeated[b.opp.arch]=true;
+    G.streak++; if(G.streak>G.bestStreak)G.bestStreak=G.streak;
+    G.wins++; G.bracket.results[G.bracket.round]=b.score.join('–');
+    G.bracket.round++;
+    sum.tournamentWon=G.bracket.round>=G.bracket.opps.length;
+    if(sum.tournamentWon){
+      G.palmares.push({c:G.circuit,t:G.tourn,elite:G.elite,vs:b.opp.nome,arch:b.opp.arch,score:b.score.join('–')});
+      if(G.palmares.length>40)G.palmares.shift();
+    }
+    // il primo finalista battuto diventa il rivale ricorrente (mai Il Campione)
+    if(sum.tournamentWon&&!G.rival&&b.opp.arch!=='cam') G.rival={arch:b.opp.arch,nome:b.opp.nome,pal:b.opp.pal};
+    G.pts+=BALANCE.LEVELUP_PTS;
+    G.bout=null;
+    saveGame();
+  } else {
+    G.streak=0;
+    G.losses++; G.bout=null; G.bracket=null;
+    saveGame();
+  }
+  openSummary(sum);
+}
+
+/* ---------- timeout ---------- */
+export function tickTimer(now){
+  const b=G.bout; if(!b||b.phase!=='choose')return;
+  if(b.lesson){ document.getElementById('timerTxt').textContent='·'; return; }
+  const el=(now-b.timerT0)/1000, left=b.chooseDur-el;
+  const w=document.getElementById('timerWrap');
+  const pct=clamp(left/b.chooseDur,0,1)*100;
+  w.style.background='conic-gradient(var(--brass) '+pct+'%, #333 0)';
+  const sec=Math.ceil(Math.max(0,left));
+  document.getElementById('timerTxt').textContent=sec;
+  if(sec<=3&&sec>0&&b.lastTickSec!==sec){ b.lastTickSec=sec; sfx.tick(); }
+  if(left<=0){ playerHesitate(); }
+}
+export function playerHesitate(){
+  const b=G.bout; if(!b||b.phase!=='choose')return;
+  b.phase='resolve';
+  document.getElementById('scrBout').classList.remove('choosing');
+  resolveTurn('HS', b.aiChoice);
+}

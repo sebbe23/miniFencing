@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta charset="UTF-8"><title>Smoke test moduli</title></head>
+<body>
+<pre id="out">RUNNING</pre>
+<script type="module">
+const out=[];
+const ok=(name,cond)=>out.push((cond?'PASS':'FAIL')+' — '+name);
+try{
+  const { MATRIX, cellFor, flipCode, ACTS } = await import('../js/data.js');
+  const { BALANCE, clamp } = await import('../js/balance.js');
+  const { ARCH } = await import('../js/archetypes.js');
+  const { G, archUnlocked } = await import('../js/state.js');
+  const { CIRCUITS, newBracket, advanceCareer, careerNodes } = await import('../js/career.js');
+  const perks = await import('../js/perks.js');
+  // moduli con dipendenze circolari combat<->ui/ai (nessun DOM a livello top)
+  const combat = await import('../js/combat.js');
+  const ai = await import('../js/ai.js');
+
+  // Casi di test della convenzione documentati nella MATRIX
+  ok('AT|PF → D:R (presa di ferro ha priorità)', cellFor('AT','PF').code==='D:R' && !cellFor('AT','PF').flip);
+  ok('FA|PR → cella contesa finta_L', cellFor('FA','PR').code==='C:finta_L');
+  ok('AT|AT → D:I (doppia, iniziativa)', cellFor('AT','AT').code==='D:I');
+  // specchiatura
+  const m=cellFor('PR','AT');
+  ok('PR|AT specchiata → C:parata_L', m.flip && flipCode(m.code)==='C:parata_L');
+  ok('flipCode V?D:L:L → V?D:R:R', flipCode('V?D:L:L')==='V?D:R:R');
+  // completezza matrice: ogni coppia di azioni ha una cella (diretta o specchiata)
+  let holes=0;
+  for(const a of ACTS)for(const b of ACTS){ const c=cellFor(a,b); if(c.code===undefined)holes++; }
+  ok('matrice completa (0 buchi su '+(ACTS.length*ACTS.length)+' coppie)', holes===0);
+  // stato e bracket
+  ok('G iniziale: stats 3/3/3/3', G.stats.vel===3&&G.stats.con===3);
+  G.tier=0; G.circuit=0; G.tourn=0; G.rival=null; newBracket();
+  ok('newBracket regionale: 3 incontri dal pool', G.bracket.opps.length===3 && G.bracket.opps.every(o=>['agg','att','fin'].includes(o.arch)));
+  ok('archUnlocked falso a inizio', archUnlocked('agg')===false);
+  ok('7 archetipi e 7 schede archivio', Object.keys(ARCH).length===7 && Object.keys(G.archive).length===7);
+  // carriera: rivale e finale internazionale
+  G.rival={arch:'vet',nome:'H. Yamamoto',pal:ARCH.vet.pal};
+  G.circuit=2; newBracket();
+  const fin=G.bracket.opps[G.bracket.opps.length-1];
+  ok('internazionale: 4 incontri, finale col rivale a 10 stoccate', G.bracket.opps.length===4 && fin.rival===true && fin.nome==='H. Yamamoto' && fin.touches===10);
+  // élite: finale sempre col Campione, rivale in semifinale
+  G.elite=true; newBracket();
+  const finE=G.bracket.opps[3], semiE=G.bracket.opps[2];
+  ok('élite: finale = Il Campione a 10 stoccate', finE.arch==='cam' && finE.touches===10 && !finE.rival);
+  ok('élite: rivale in semifinale', semiE.rival===true && semiE.nome==='H. Yamamoto');
+  G.elite=false;
+  // avanzamento carriera
+  G.circuit=0; G.tourn=0; G.tier=0; G.titles=0; G.elite=false;
+  ok('vinto torneo 1: resta nel circuito', advanceCareer()==='torneo' && G.circuit===0 && G.tourn===1);
+  ok('vinto torneo 2: promosso al nazionale', advanceCareer()==='circuito' && G.circuit===1 && G.tourn===0);
+  advanceCareer(); const kMondo=(advanceCareer(), advanceCareer(), advanceCareer());
+  ok('quinto+sesto torneo: campione del mondo', kMondo==='mondo' && G.elite===true && G.circuit===2);
+  ok('dopo il mondo: élite, tornei infiniti', advanceCareer()==='torneo' && G.circuit===2 && G.tier===7);
+  // mappa carriera in élite: tutti i nodi vinti + nodo élite attivo
+  let nodes=careerNodes();
+  ok('careerNodes élite: 7 nodi, élite corrente', nodes.length===7 && nodes.slice(0,6).every(n=>n.state==='won') && nodes[6].elite && nodes[6].state==='current' && nodes[6].titoliElite===1);
+  // mappa carriera a metà percorso
+  G.elite=false; G.circuit=1; G.tourn=1; G.titles=3;
+  nodes=careerNodes();
+  ok('careerNodes metà: vinti/corrente/bloccati', nodes[0].state==='won'&&nodes[1].state==='won'&&nodes[2].state==='won'
+     && nodes[3].state==='current' && nodes[4].state==='locked'&&nodes[5].state==='locked' && nodes[6].state==='locked');
+  ok('careerNodes: finale a 10 marcata sull’internazionale', nodes[4].finale10===true && nodes[3].finale10===false);
+  G.rival=null; G.elite=false; G.circuit=0; G.tourn=0; G.tier=0; G.titles=0;
+  // validActs richiede G.bout: costruiamo uno stato minimo
+  G.bout={pos:[4,9],breathe:[2,2]};
+  const v=combat.validActs(0); // gap 5 → dist 4: fuori misura
+  ok('fuori misura: niente AT/FA', !v.has('AT')&&!v.has('FA')&&v.has('SF'));
+  G.bout.pos=[4,6]; // gap 2 → dist 1: misura stretta
+  const v2=combat.validActs(0);
+  ok('misura stretta: AT/FA/PF/RM validi', v2.has('AT')&&v2.has('FA')&&v2.has('PF')&&v2.has('RM'));
+  G.bout=null;
+  ok('oppStats scala con diff', ai.oppStats({arch:'agg',diff:2}).vel===Math.round(5+2*0.9));
+  ok('gapToDist clamp', combat.gapToDist(1)===0&&combat.gapToDist(9)===4);
+  ok('ARCH: 3 archetipi con base()', ['agg','att','fin'].every(k=>typeof ARCH[k].base==='function'));
+  const w=ARCH.agg.base({dist:1,myPress:0});
+  ok('pesi agg a misura: AT dominante', w.AT===7);
+
+  // --- perk e soglie ---
+  const { resetCareer } = await import('../js/state.js');
+  resetCareer('fioretto','PerkTest');
+  G.pts=10;
+  ok('canBuy A1 sì, A3 no (manca A2)', perks.canBuy('A1')===true && perks.canBuy('A3')===false);
+  ok('bonus finta 0 senza perk', perks.bonus('finta')===0);
+  ok('buyPerk A1 scala il costo', perks.buyPerk('A1')===true && G.pts===8 && perks.hasPerk('A1'));
+  ok('doppio acquisto rifiutato', perks.buyPerk('A1')===false && G.pts===8);
+  ok('bonus finta +8% con A1', Math.abs(perks.bonus('finta')-0.08)<1e-9);
+  G.stats.tec=8;
+  ok('soglia TEC 8: finta +13% totale', Math.abs(perks.bonus('finta')-0.13)<1e-9);
+  ok('soglia TEC 5: fuori bersaglio dimezzato', perks.offTargetMul(0)===0.5 && perks.offTargetMul(1)===1);
+  perks.buyPerk('A2'); // 8-2=6
+  ok('catena di ramo: A3 ora acquistabile', perks.canBuy('A3')===true && G.pts===6);
+  ok('pressione inflitta ×1.25 con A2', perks.pressDealtMul(0)===1.25 && perks.pressDealtMul(1)===1);
+  G.perks.M1=true; G.perks.M2=true;
+  ok('M1/M2: respiro -46 e 3 usi (solo giocatore)', perks.breatheAmount(0)===-46 && perks.breatheAmount(1)===BALANCE.PRESSURE.breathe
+     && perks.breatheCount(0)===3 && perks.breatheCount(1)===2);
+  G.stats.con=8;
+  ok('soglia CON 8: soglia pressione a 80', perks.sogliaOf(0)===80 && perks.sogliaOf(1)===BALANCE.PRESSURE.soglia);
+  const { buyStat }=perks;
+  G.pts=1; G.stats.vel=4;
+  const bs=buyStat('vel');
+  ok('buyStat varca la soglia VEL 5 «Scatto»', bs.ok===true && bs.cross && bs.cross.nome==='Scatto' && G.pts===0 && perks.winsAdvanceTie());
+  ok('buyStat senza punti rifiutato', buyStat('vel').ok===false);
+
+  // --- save/load e migrazione v1→v2 ---
+  const save = await import('../js/save.js');
+  localStorage.clear();
+  resetCareer('spada','TestFencer');
+  G.wins=4; G.stats.vel=6; G.tier=1; G.pts=3; G.perks={D1:true}; G.lessons={cap1:true,cap2:true};
+  G.trainPassed=true; G.trainBest=8;
+  newBracket(); G.bracket.round=1; G.bracket.results=['5–3'];
+  G.archive.agg.obs=9; G.archive.agg.counts={AT:5,SF:4};
+  save.saveGame();
+  ok('readSave restituisce lo snapshot', save.readSave('spada')?.name==='TestFencer');
+  ok('slot separati: fioretto vuoto', save.readSave('fioretto')===null);
+  resetCareer('spada','Altro'); // sporca lo stato
+  ok('loadGame ripristina', save.loadGame('spada') && G.name==='TestFencer' && G.wins===4 && G.stats.vel===6 && G.tier===1);
+  ok('loadGame ripristina scuola e lezioni', G.pts===3 && G.perks.D1===true && G.lessons.cap2===true && G.trainPassed===true && G.trainBest===8);
+  ok('loadGame ripristina bracket', G.bracket.round===1 && G.bracket.results[0]==='5–3' && G.bracket.opps.length===3);
+  ok('loadGame ripristina archivio', G.archive.agg.obs===9 && archUnlocked('agg')===true);
+  save.deleteSave('spada');
+  ok('deleteSave svuota lo slot', save.readSave('spada')===null);
+  // fixture v1: pendingPts→pts, lessonDone→lessons.cap1, archivio senza 'cam'
+  const v1={version:1,name:'Vecchio',weapon:'spada',stats:{vel:5,tec:3,rif:3,con:3},pendingPts:2,
+    wins:7,losses:2,titles:1,tier:1,circuit:1,tourn:0,rival:null,elite:false,bracket:null,
+    archive:{agg:{obs:9,counts:{AT:5}}},options:{music:true,sfx:true,vibra:true},lessonDone:true};
+  localStorage.setItem('toccata.save.spada',JSON.stringify(v1));
+  ok('migrazione v1: caricabile', save.loadGame('spada')===true);
+  ok('migrazione v1: pendingPts→pts, lessonDone→cap1', G.pts===2 && G.lessons.cap1===true && G.perks && Object.keys(G.perks).length===0);
+  ok('migrazione v1: archivio esteso al Campione', !!G.archive.cam && G.archive.agg.obs===9);
+  ok('backfill defeated da save pre-sparring (obs≥soglia)', G.defeated.agg===true && Object.keys(G.sparRewarded).length===0 && G.palmares.length===0);
+  localStorage.clear();
+
+  // --- DOM per le schermate ---
+  const doc=new DOMParser().parseFromString(await (await fetch('../index.html')).text(),'text/html');
+  document.body.appendChild(doc.getElementById('app'));
+  const ui=await import('../js/ui.js');
+  const tut=await import('../js/tutorial.js');
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+  // --- lista lezioni: 8 capitoli, gating per carriera ---
+  resetCareer('fioretto','Allievo');
+  tut.openLessons();
+  const lessBtns=[...document.getElementById('lessList').children];
+  ok('lezioni: 8 capitoli in lista', lessBtns.length===8 && G.screen==='scrLessons');
+  ok('lezioni: cap1-4 subito, cap5-8 bloccati', !lessBtns[0].disabled&&!lessBtns[3].disabled&&lessBtns[4].disabled&&lessBtns[7].disabled);
+  G.tier=1; G.circuit=1; tut.openLessons();
+  ok('lezioni: sblocco con la carriera', [...document.getElementById('lessList').children].every(b=>!b.disabled));
+  G.tier=0; G.circuit=0;
+
+  // --- tutti i capitoli, percorso scriptato (fioretto) ---
+  const act=async a=>{ combat.playerAct(a); await sleep(1150); combat.nextTempo(); await sleep(60); };
+  async function runChapter(id){
+    tut.startLesson(id);
+    await sleep(1750); // saluto iniziale
+    let guard=0;
+    while(G.bout&&guard++<30){
+      if(G.bout.phase==='choose'){ await act(G.bout.lessonAllow[0]); }
+      else await sleep(150);
+    }
+    await sleep(1950); // chiusura capitolo → lista lezioni
+    return guard;
+  }
+  G.tier=1; G.circuit=1; // sblocca tutto
+  const ptsBefore=G.pts;
+  for(const id of ['cap1','cap2','cap3','cap4','cap5','cap6','cap7','cap8']){
+    const g=await runChapter(id);
+    ok('capitolo '+id+' completato ('+(g-1)+' tempi)', G.bout===null && G.lessons[id]===true && G.screen==='scrLessons');
+  }
+  ok('capitoli: +8 punti allenamento, lessonDone', G.pts===ptsBefore+8 && G.lessonDone===true);
+  const ptsBis=G.pts;
+  await runChapter('cap1');
+  ok('capitolo ripetuto: nessun doppio premio', G.pts===ptsBis);
+  // fuori script: azione non permessa ignorata
+  tut.startLesson('cap1'); await sleep(1750);
+  combat.playerAct('AT'); // al passo 1 è permesso solo SF
+  ok('azione fuori script ignorata', G.bout.phase==='choose');
+  tut.abortLesson();
+  ok('abort lezione → lista lezioni', G.bout===null && G.screen==='scrLessons');
+  localStorage.clear();
+
+  // --- capitolo convenzione in spada (variante senza priorità) ---
+  resetCareer('spada','AllievoSpada');
+  await runChapter('cap4');
+  ok('cap4 in spada completato', G.lessons.cap4===true);
+  localStorage.clear();
+
+  // --- assalto vero in autoplay: finale élite contro Il Campione ---
+  resetCareer('sciabola','AutoTest');
+  G.circuit=2; G.tier=7; G.elite=true; G.rival={arch:'vet',nome:'H. Yamamoto',pal:ARCH.vet.pal};
+  newBracket();
+  combat.newBout(G.bracket.opps[G.bracket.opps.length-1]); // direttamente Il Campione
+  await sleep(1750);
+  ok('assalto élite avviato vs Campione (10 stoccate)', G.bout&&G.bout.touches===10&&G.bout.opp.arch==='cam');
+  let guard=0;
+  while(G.bout&&guard++<160){
+    if(G.bout.phase==='choose'){
+      const v=[...combat.validActs(0)];
+      combat.playerAct(v[(Math.random()*v.length)|0]);
+      await sleep(1150);
+      if(G.bout&&G.bout.phase==='verdict') combat.nextTempo();
+      await sleep(60);
+    } else await sleep(150);
+  }
+  ok('assalto concluso senza errori ('+guard+' tempi) → riepilogo', G.bout===null&&G.screen==='scrSummary');
+  const sumTitle=document.getElementById('sumTitle').textContent;
+  ok('riepilogo compilato', /Vittoria|Sconfitta/.test(sumTitle) && document.getElementById('sumBody').innerHTML.includes('bar'));
+  const wonBout=/Vittoria/.test(sumTitle);
+  document.getElementById('btnSumGo').onclick();
+  ok('continua dal riepilogo → '+(wonBout?'scuola':'hub'), G.screen===(wonBout?'scrSchool':'scrHub'));
+  localStorage.clear();
+
+  // --- scuola di scherma: albero, anteprima e spesa ---
+  const school=await import('../js/school.js');
+  resetCareer('fioretto','Scolaro');
+  G.pts=4;
+  school.openSchool(null);
+  ok('scuola aperta: saldo e albero 3×3', G.screen==='scrSchool' && document.getElementById('schPts').textContent==='4'
+     && document.querySelectorAll('#schTree .tnode').length===9 && document.getElementById('schTree').children.length===3);
+  ok('albero: un solo nodo acquistabile per ramo', [...document.getElementById('schTree').children]
+     .every(c=>c.querySelectorAll('.tnode.buyable').length===1 && c.querySelectorAll('.tnode.locked').length===2));
+  const pv=school.previewPerk('A1');
+  ok('previewPerk A1: finta prima→dopo +8pp, stato intatto', pv.length>=1
+     && parseInt(pv[0].after)-parseInt(pv[0].before)===8 && !('A1' in G.perks));
+  ok('stat: indicata la prossima soglia', document.querySelector('#schStats .statrow .small').textContent.includes('prossima soglia'));
+  document.querySelector('#schTree .tnode.buyable').onclick();
+  ok('tocco sul nodo → pannello dettaglio con righe effetto', !document.getElementById('schDetail').hidden
+     && document.querySelectorAll('#schDetail .effline').length>=1);
+  const plusBtn=document.querySelector('#schStats .statrow button');
+  plusBtn.onclick();
+  ok('spesa +1 stat dalla scuola', G.stats.vel===4 && G.pts===3 && document.getElementById('schPts').textContent==='3');
+  document.querySelector('#schDetail button.primary').onclick();
+  ok('acquisto perk dal pannello dettaglio', perks.hasPerk('A1') && G.pts===1
+     && document.querySelector('#schTree .tnode.owned')!==null && document.querySelector('#schTree .tlink.on')!==null);
+  document.getElementById('btnSchDone').onclick();
+  ok('uscita dalla scuola → hub', G.screen==='scrHub');
+  localStorage.clear();
+
+  // --- percorso vittoria: riepilogo → scuola → tabellone / podio ---
+  resetCareer('fioretto','Vincitore');
+  newBracket();
+  G.bout={score:[5,2],log:[{aL:'AT',aR:'HS',tL:true,tR:false}],opp:G.bracket.opps[0]};
+  combat.endBout();
+  ok('assalto vinto → riepilogo, +2 ◆, tabellone avanzato', G.screen==='scrSummary' && G.pts===2 && G.bracket.round===1);
+  document.getElementById('btnSumGo').onclick();
+  ok('vittoria → scuola', G.screen==='scrSchool');
+  document.getElementById('btnSchDone').onclick();
+  ok('dalla scuola al prossimo incontro', G.screen==='scrBracket' && G.bracket.round===1);
+  // finale di torneo: rivale + podio
+  G.bracket.round=G.bracket.opps.length-1;
+  const finalist=G.bracket.opps[G.bracket.opps.length-1];
+  G.bout={score:[5,4],log:[{aL:'FA',aR:'PR',tL:true,tR:false}],opp:finalist};
+  combat.endBout();
+  ok('finale vinta → rivale registrato', G.screen==='scrSummary' && G.rival && G.rival.nome===finalist.nome);
+  ok('finale vinta → palmarès aggiornato', G.palmares.length===1 && G.palmares[0].vs===finalist.nome && G.palmares[0].score==='5–4');
+  document.getElementById('btnSumGo').onclick();
+  ok('finale → scuola («Al podio»)', G.screen==='scrSchool' && document.getElementById('btnSchDone').textContent.includes('podio'));
+  document.getElementById('btnSchDone').onclick();
+  ok('dal podio: torneo vinto, carriera avanzata', G.screen==='scrWin' && G.titles===1 && G.tourn===1);
+  localStorage.clear();
+
+  // --- sparring: ramo dedicato in endBout + sala sparring ---
+  const spar=await import('../js/sparring.js');
+  resetCareer('fioretto','SparTest');
+  G.tier=5;
+  ok('sparDiff: mai negativa, scala col tier', Math.abs(spar.sparDiff(0)-6)<1e-9 && Math.abs(spar.sparDiff(2)-8)<1e-9 && (G.tier=0, spar.sparDiff(-2)===0));
+  newBracket();
+  const firstArch=G.bracket.opps[0].arch;
+  G.bout={score:[5,2],log:[{aL:'AT',aR:'HS',tL:true,tR:false}],opp:G.bracket.opps[0]};
+  combat.endBout();
+  ok('vittoria in torneo: archetipo battuto registrato, streak 1', G.defeated[firstArch]===true && G.streak===1 && G.bestStreak===1);
+  const w0=G.wins,l0=G.losses,r0=G.bracket.round,p0=G.pts;
+  const sparOpp=()=>({arch:firstArch,nome:'Spar',pal:ARCH[firstArch].pal,diff:1,spar:true});
+  G.bout={score:[5,3],log:[{aL:'AT',aR:'PR',tL:true,tR:false}],opp:sparOpp()};
+  combat.endBout();
+  ok('sparring vinto: +1 ◆ una tantum, carriera e tabellone intatti', G.pts===p0+1 && G.wins===w0 && G.bracket.round===r0 && G.sparRewarded[firstArch]===true);
+  ok('riepilogo sparring dedicato', G.screen==='scrSummary' && document.getElementById('sumSub').textContent.includes('sparring'));
+  document.getElementById('btnSumGo').onclick();
+  ok('continua dal riepilogo sparring → sala sparring', G.screen==='scrSpar');
+  G.bout={score:[1,5],log:[{aL:'AT',aR:'PR',tL:false,tR:true}],opp:sparOpp()};
+  combat.endBout();
+  ok('sparring perso: niente sconfitte, streak e bracket intatti', G.losses===l0 && G.bracket!==null && G.bracket.round===r0 && G.streak===1);
+  G.bout={score:[5,0],log:[{aL:'AT',aR:'PR',tL:true,tR:false}],opp:sparOpp()};
+  combat.endBout();
+  ok('sparring rivinto: nessun doppio premio', G.pts===p0+1 && G.wins===w0);
+  spar.openSparring();
+  const sparCards=[...document.getElementById('sparList').children];
+  ok('sala sparring: 7 schede, sfidabile solo il battuto, 3 livelli', G.screen==='scrSpar' && sparCards.length===7
+     && sparCards.filter(c=>c.querySelector('button')).length===1 && document.getElementById('sparLvls').children.length===3);
+  save.saveGame();
+  resetCareer('fioretto','Nuovo');
+  ok('resetCareer azzera i campi sparring', Object.keys(G.defeated).length===0 && Object.keys(G.sparRewarded).length===0
+     && G.palmares.length===0 && G.streak===0 && G.bestStreak===0);
+  ok('round-trip save: campi sparring ripristinati', save.loadGame('fioretto') && G.defeated[firstArch]===true
+     && G.sparRewarded[firstArch]===true && G.bestStreak===1);
+  localStorage.clear();
+
+  // --- ambienti per circuito e musiche d'assalto ---
+  const themes=await import('../js/themes.js');
+  ok('CIRCUITS: tema per ogni circuito', CIRCUITS.every(c=>['palestra','palazzetto','arena'].includes(c.theme)));
+  resetCareer('fioretto','Theme'); newBracket();
+  ok('newBracket marca una sola finale (last)', G.bracket.opps.filter(o=>o.last).length===1
+     && G.bracket.opps[G.bracket.opps.length-1].last===true);
+  const tcv=document.createElement('canvas'); tcv.width=480; tcv.height=270;
+  let terr=null;
+  try{ for(const th of ['palestra','palazzetto','arena']) for(const f of [false,true]) themes.drawBoutBG(tcv.getContext('2d'),th,f,1234); }catch(e){ terr=e; }
+  ok('drawBoutBG: 3 temi × finale senza errori', terr===null);
+  G.bout={score:[4,1],touches:5,opp:{arch:'agg'}};
+  const mp=themes.boutMusicName();
+  G.bout={score:[0,0],touches:5,opp:{arch:'cam'}};
+  const mc=themes.boutMusicName();
+  G.bout={score:[0,0],touches:5,opp:{arch:'agg'}};
+  const mn=themes.boutMusicName();
+  G.bout={score:[0,0],touches:5,opp:{arch:'agg',spar:true}};
+  const ms=themes.boutMusicName();
+  ok('boutMusicName: tensione su match point e Campione', mp==='tension' && mc==='tension');
+  ok('boutMusicName: tema circuito, sparring in palestra', mn==='bout_palestra' && ms==='bout_palestra');
+  G.bout={lesson:true,score:[0,0],touches:5,opp:{arch:'agg'}};
+  ok('boutMusicName: lezioni silenziose, null senza bout', themes.boutMusicName()===null && (G.bout=null, themes.boutMusicName()===null));
+  ok('sparring resta in palestra anche in élite', (G.circuit=2, G.bout={score:[0,0],touches:5,opp:{arch:'agg',spar:true}}, themes.boutThemeId()==='palestra')
+     && (G.bout.opp.spar=false, themes.boutThemeId()==='arena') && (G.bout=null, G.circuit=0, true));
+  localStorage.clear();
+
+  // --- personalizzazione e profilo atleta ---
+  const cust=await import('../js/customize.js');
+  const sprites=await import('../js/sprites.js');
+  const { WEAPONS }=await import('../js/data.js');
+  resetCareer('fioretto','Custom');
+  const pal0=cust.playerPal();
+  ok('playerPal default = letterali storici', pal0.suit==='#e8e4d8' && pal0.mask==='#d8d4c4'
+     && pal0.trim===WEAPONS.fioretto.col && pal0.blade===undefined && pal0.glove===undefined);
+  const suitBlu=cust.UNLOCKS.find(u=>u.id==='suit_blu');
+  const before1=suitBlu.req(); G.titles=1;
+  ok('sblocchi derivati dai contatori (titles)', before1===false && suitBlu.req()===true);
+  ok('titolo onorifico gated', cust.TITLES.find(t=>t.id==='t_mondo').req()===false && (G.elite=true, cust.TITLES.find(t=>t.id==='t_mondo').req()===true && (G.elite=false, true)));
+  G.appearance.suit='#2f2f3a'; G.appearance.blade='#ffd84d'; G.appearance.title='t_reg'; G.circuit=1;
+  ok('currentTitle valido solo se requisito ancora vero', cust.currentTitle()==='Campione Regionale' && (G.circuit=0, cust.currentTitle()===null));
+  G.circuit=1;
+  ok('playerPal riflette appearance', cust.playerPal().suit==='#2f2f3a' && cust.playerPal().blade==='#ffd84d');
+  const oc=document.createElement('canvas'); oc.width=120; oc.height=120;
+  let derr=null;
+  try{ sprites.drawFencer(oc.getContext('2d'),60,100,1,{suit:'#fff',trim:'#000',mask:'#ccc',blade:'#ffd84d',glove:'#222',deco:'stripe'},'lunge',0.5); }catch(e){ derr=e; }
+  ok('drawFencer con pal estesa non lancia', derr===null);
+  save.saveGame();
+  resetCareer('fioretto','Altro');
+  ok('resetCareer azzera appearance', G.appearance.suit===null && G.appearance.title===null);
+  ok('round-trip appearance', save.loadGame('fioretto') && G.appearance.suit==='#2f2f3a' && G.appearance.title==='t_reg');
+  G.palmares.push({c:0,t:0,elite:false,vs:'Rivale Test',arch:'agg',score:'5–1'});
+  ui.openStats();
+  ok('profilo: palmarès, record e titolo', G.screen==='scrStats' && document.getElementById('stBody').innerHTML.includes('Rivale Test')
+     && document.getElementById('stBody').innerHTML.includes('Serie migliore') && document.getElementById('stTitle').textContent.includes('Campione Regionale'));
+  cust.openCustomize();
+  ok('personalizza: gruppi, swatch e selezione', G.screen==='scrCustom' && document.querySelectorAll('#cusBody .card').length===6
+     && document.querySelectorAll('#cusBody .swatch').length>=17 && document.querySelector('#cusBody .swatch.sel')!==null);
+  const lockedSw=[...document.querySelectorAll('#cusBody .swatch:disabled')];
+  ok('swatch bloccati per requisiti mancanti', lockedSw.length>=3);
+  localStorage.clear();
+
+  // --- mappa carriera: schermata ---
+  resetCareer('fioretto','Viandante');
+  ui.openCareer();
+  const cnodes=[...document.querySelectorAll('#carMap .cnode')];
+  ok('mappa carriera: 7 nodi, primo attivo', G.screen==='scrCareer' && cnodes.length===7
+     && cnodes.filter(n=>n.classList.contains('current')).length===1);
+  cnodes.find(n=>n.classList.contains('current')).onclick();
+  ok('tocco sul nodo attivo → tabellone', G.screen==='scrBracket' && G.bracket && G.bracket.opps.length===3);
+  localStorage.clear();
+
+  // --- juice, scouting e accento circuito ---
+  const scenes2=await import('../js/scenes.js');
+  resetCareer('fioretto','Juice');
+  newBracket();
+  combat.newBout(G.bracket.opps[0]);
+  await sleep(1750);
+  const jbout=G.bout;
+  ok('scouting nascosto a inizio assalto, bottone visibile', document.getElementById('scoutPanel').hidden
+     && document.getElementById('btnScout').style.display!=='none');
+  const aid=jbout.arch.id;
+  G.archive[aid].obs=9; G.archive[aid].counts={AT:5,SF:3,PR:1};
+  ui.renderScout();
+  ok('scouting: pannello con abitudini e debolezza', !document.getElementById('scoutPanel').hidden
+     && document.getElementById('scoutPanel').innerHTML.includes('%')
+     && document.getElementById('scoutPanel').innerHTML.includes('⚡'));
+  jbout.score=[4,0];
+  combat.startChoose();
+  ok('match point: cue una tantum', jbout.mpCued===true);
+  let jerr=null;
+  try{ scenes2.renderBout(performance.now()); }catch(e){ jerr=e; }
+  ok('renderBout su match point non lancia', jerr===null);
+  jbout.anim={type:'clash',t0:performance.now()-400,dur:500,aL:'AT',aR:'PR',ev:{touch:[true,false],off:[false,false],moves:[0,0]}};
+  try{ scenes2.renderBout(performance.now()); }catch(e){ jerr=e; }
+  ok('renderBout con scintille/shake/pop non lancia', jerr===null);
+  G.bout=null;
+  ui.show('scrHub');
+  const ds0=document.body.dataset.circuit;
+  G.circuit=2; ui.show('scrHub');
+  const ds2=document.body.dataset.circuit;
+  G.elite=true; ui.show('scrHub');
+  ok('accento circuito su body[data-circuit]', ds0==='0' && ds2==='2' && document.body.dataset.circuit==='elite');
+  G.elite=false; G.circuit=0;
+  localStorage.clear();
+
+  // --- precache del service worker: ogni asset elencato deve esistere ---
+  const swTxt=await (await fetch('../sw.js')).text();
+  const assets=[...swTxt.matchAll(/'(\.\/[^']+)'/g)].map(m=>m[1]);
+  let missing=[];
+  for(const a of assets){
+    const r=await fetch('../'+a.slice(2),{method:'GET'});
+    if(!r.ok) missing.push(a);
+  }
+  ok('precache SW: '+assets.length+' asset tutti presenti'+(missing.length?' — MANCANO: '+missing.join():''), assets.length>=20&&missing.length===0);
+}catch(e){ out.push('ERROR — '+e.message+'\n'+(e.stack||'')); }
+document.getElementById('out').textContent=out.join('\n')||'NO TESTS';
+</script>
+</body>
+</html>
