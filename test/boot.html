@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta charset="UTF-8"><title>boot</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<pre id="bootOut" style="position:fixed;top:0;left:0;z-index:99;background:#000;color:#fff;font-size:12px">boot…</pre>
+<script type="module">
+/* Verifica che main.js si avvii sull'HTML reale senza errori (ID mancanti = crash al parse). */
+const out=document.getElementById('bootOut');
+addEventListener('error',e=>{ out.textContent='BOOT FAIL — '+e.message; });
+const doc=new DOMParser().parseFromString(await (await fetch('../index.html')).text(),'text/html');
+document.body.appendChild(doc.getElementById('app'));
+try{ await import('../js/main.js'); out.textContent='BOOT OK'; }
+catch(e){ out.textContent='BOOT FAIL — '+e.message; }
+</script>
+</body>
+</html>

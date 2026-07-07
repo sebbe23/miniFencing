@@ -62,6 +62,18 @@ document.getElementById('btnStats').onclick=openStats;
 document.getElementById('btnStatsBack').onclick=()=>{ show('scrHub'); refreshHub(); };
 document.getElementById('btnCustom').onclick=openCustomize;
 document.getElementById('btnCustomBack').onclick=openStats;
+/* hub: quadranti e overlay di gruppo */
+function closeHubOverlays(){ document.querySelectorAll('.hubOverlay').forEach(o=>o.hidden=true); }
+function openHubOverlay(id){ closeHubOverlays(); document.getElementById(id).hidden=false; }
+document.getElementById('btnHubTrain').onclick=()=>openHubOverlay('ovlTrain');
+document.getElementById('btnHubAthlete').onclick=()=>openHubOverlay('ovlAthlete');
+document.getElementById('btnHubArchives').onclick=()=>openHubOverlay('ovlArchives');
+document.getElementById('btnHubOpts').onclick=()=>openHubOverlay('ovlOpts');
+document.querySelectorAll('.hubOverlay').forEach(o=>{
+  o.addEventListener('click',e=>{ if(e.target===o) closeHubOverlays(); }); // tap fuori
+  o.querySelector('.ovlClose').onclick=closeHubOverlays;
+});
+document.getElementById('btnHubCustom').onclick=openCustomize;
 document.getElementById('btnNextTier').onclick=()=>{ G.bracket=null; saveGame(); openCareer(); };
 document.getElementById('btnWinHub').onclick=()=>{ G.bracket=null; saveGame(); show('scrHub'); refreshHub(); };
 document.getElementById('btnQuit').onclick=()=>{
@@ -88,6 +100,7 @@ document.addEventListener('keydown',e=>{
     if(map[e.key]){ e.preventDefault(); playerAct(map[e.key]); }
     if(e.key==='Enter'){ e.preventDefault(); nextTempo(); }
   } else if(G.screen==='scrTrain'&&e.key===' '){ e.preventDefault(); trainTap(); }
+  else if(G.screen==='scrHub'&&e.key==='Escape') closeHubOverlays();
 });
 /* loop principale */
 function loop(now){
@@ -98,6 +111,8 @@ function loop(now){
 }
 drawTitle();
 refreshTitle();
+// il titolo è l'unica canvas one-shot disegnata prima che VT323 sia garantito: ridisegno a font pronto
+document.fonts.ready.then(()=>{ drawTitle(); });
 requestAnimationFrame(loop);
 /* service worker (PWA): solo su https o localhost */
 if('serviceWorker' in navigator && (location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){

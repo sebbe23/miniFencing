@@ -1,6 +1,6 @@
 /* Service worker TOCCATA! — cache-first con precache versionato.
    Per pubblicare un aggiornamento: incrementare CACHE. */
-const CACHE = 'toccata-v3';
+const CACHE = 'toccata-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -26,6 +26,8 @@ const ASSETS = [
   './js/school.js',
   './js/customize.js',
   './js/themes.js',
+  './assets/fonts/VT323-Regular.ttf',
+  './assets/fonts/OFL.txt',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
