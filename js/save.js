@@ -4,8 +4,10 @@
 import { BALANCE } from './balance.js';
 import { G, emptyArchive } from './state.js';
 
-const PREFIX='toccata.save.';
-const VERSION=2;   // v2: pts/perks/lessons/trainPassed (migra da v1: pendingPts→pts)
+const PREFIX='minifencing.save.';
+const LEGACY_PREFIX='toccata.save.';   // pre-rebrand: migrata al primo accesso (copia-verifica), poi rimossa
+const VERSION=4;   // v4: aimem+profile (modello IA/fantasma) · v3: counters+seedLog · v2: pts/perks/lessons/trainPassed (da v1: pendingPts→pts)
+const SLOT_WEAPONS=['fioretto','spada','sciabola'];
 
 export function saveGame(){
   if(!G.weapon) return;
@@ -18,7 +20,9 @@ export function saveGame(){
     bracket:G.bracket?{round:G.bracket.round,results:G.bracket.results,opps:G.bracket.opps}:null,
     archive:G.archive, options:G.options, lessonDone:G.lessonDone,
     defeated:G.defeated, sparRewarded:G.sparRewarded, palmares:G.palmares,
-    streak:G.streak, bestStreak:G.bestStreak, appearance:G.appearance
+    streak:G.streak, bestStreak:G.bestStreak, appearance:G.appearance,
+    counters:G.counters, seedLog:G.seedLog,
+    aimem:G.aimem, profile:G.profile
   };
   try{ localStorage.setItem(PREFIX+G.weapon, JSON.stringify(s)); }catch(e){ /* storage pieno o negato: si gioca senza save */ }
 }
@@ -44,16 +48,58 @@ export function loadGame(weapon){
   G.sparRewarded=s.sparRewarded||{};
   G.palmares=s.palmares||[];
   G.streak=s.streak||0; G.bestStreak=s.bestStreak||0;
+  G.aimem=s.aimem||{}; G.profile=s.profile&&s.profile.trans?s.profile:{trans:{},n:0};   // v4
+  G.counters=s.counters||backfillCounters(s);   // v3: pre-esistenti derivati dai totali
+  G.seedLog=s.seedLog||[];
   G.appearance=Object.assign({suit:null,mask:null,blade:null,glove:null,deco:null,title:null}, s.appearance||{});
   G.bout=null; G.train=null;
   return true;
 }
 export function readSave(weapon){
   try{
-    const raw=localStorage.getItem(PREFIX+weapon); if(!raw) return null;
+    let raw=localStorage.getItem(PREFIX+weapon);
+    if(!raw){
+      raw=localStorage.getItem(LEGACY_PREFIX+weapon); if(!raw) return null;
+      try{
+        localStorage.setItem(PREFIX+weapon,raw);
+        if(localStorage.getItem(PREFIX+weapon)===raw) localStorage.removeItem(LEGACY_PREFIX+weapon);
+      }catch(e){ /* quota piena: si gioca dalla legacy */ }
+    }
     const s=JSON.parse(raw);
     if(!s||s.version>VERSION||!s.stats) return null;
     return s;
   }catch(e){ return null; }
 }
-export function deleteSave(weapon){ try{ localStorage.removeItem(PREFIX+weapon); }catch(e){} }
+function backfillCounters(s){
+  const c={};
+  if(s.wins) c['bout.won']=s.wins;
+  if(s.losses) c['bout.lost']=s.losses;
+  if(s.titles) c['tourn.won']=s.titles;
+  return c;
+}
+export function deleteSave(weapon){ try{ localStorage.removeItem(PREFIX+weapon); localStorage.removeItem(LEGACY_PREFIX+weapon); }catch(e){} }
+
+/* ---------- backup: export/import di tutti gli slot (blob testuale) ---------- */
+function checksum(s){ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))>>>0; return h.toString(16); }
+export function exportAll(){
+  const data={app:'minifencing',version:VERSION,date:Date.now(),slots:{}};
+  for(const w of SLOT_WEAPONS){ const s=readSave(w); if(s) data.slots[w]=s; }
+  const json=JSON.stringify(data);
+  return 'MF1.'+btoa(unescape(encodeURIComponent(json)))+'.'+checksum(json);
+}
+export function importAll(str){
+  try{
+    const m=String(str).trim().match(/^MF1\.([A-Za-z0-9+/=]+)\.([0-9a-f]+)$/);
+    if(!m) return {ok:false,err:'formato'};
+    const json=decodeURIComponent(escape(atob(m[1])));
+    if(checksum(json)!==m[2]) return {ok:false,err:'checksum'};
+    const data=JSON.parse(json);
+    if(data.app!=='minifencing'||data.version>VERSION||!data.slots) return {ok:false,err:'contenuto'};
+    let n=0;
+    for(const w of SLOT_WEAPONS){
+      const s=data.slots[w];
+      if(s&&s.stats){ localStorage.setItem(PREFIX+w,JSON.stringify(s)); n++; }
+    }
+    return {ok:true,slots:n};
+  }catch(e){ return {ok:false,err:'parse'}; }
+}

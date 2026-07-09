@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta charset="UTF-8"><title>AI harness</title>
+<style>body{background:#14162b;color:#ece5d3;font:13px/1.5 monospace;padding:12px}
+table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #3a4066;padding:3px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left}h2{color:#d9a441}.pass{color:#39d672}.fail{color:#e2453d}</style>
+</head>
+<body>
+<pre id="out">RUNNING…</pre>
+<script type="module">
+/* Harness di bilanciamento IA (F3): simula assalti seedati IA-vs-bot-scriptato,
+   stampa win-rate e distribuzione delle azioni. Dev-only, non a runtime. */
+const log=[];
+try{
+  localStorage.setItem('minifencing.locale','it');
+  // DOM reale (i callback in setTimeout di resolveTurn toccano il DOM)
+  const doc=new DOMParser().parseFromString(await (await fetch('../index.html')).text(),'text/html');
+  document.body.appendChild(doc.getElementById('app'));
+  // localStorage no-op durante la sim (perf + isolamento)
+  const realSet=localStorage.setItem.bind(localStorage); localStorage.setItem=()=>{};
+
+  const { BALANCE }=await import('../js/balance.js');
+  const { seedStream, useStream }=await import('../js/rng.js');
+  const { ARCH }=await import('../js/archetypes.js');
+  const { WEAPONS }=await import('../js/data.js');
+  const { G, resetCareer }=await import('../js/state.js');
+  const combat=await import('../js/combat.js');
+  const ai=await import('../js/ai.js');
+  const aimodel=await import('../js/aimodel.js');
+  aimodel.initAIModel();
+
+  const ACT=['AT','FA','PR','CT','PF','RM','SF','SB','BR'];
+  /* setup di un assalto senza presentazione (mirror di newBout, niente show/salute) */
+  function setup(archId,tier,seed,carry){
+    const arch=ARCH[archId], opp={arch:archId,nome:'sim',pal:arch.pal,diff:tier*BALANCE.TIER_DIFF};
+    seedStream('bout',seed>>>0); useStream('bout');
+    G.tier=tier;
+    if(!carry) G.aimem={};
+    G.bout={ opp, arch, oppStats:ai.oppStats(opp), seed,
+      model:aimodel.newModel(arch,aimodel.carryFor(opp,arch)),
+      weapon:G.weapon, conv:WEAPONS[G.weapon].conv, touches:BALANCE.TOUCHES,
+      score:[0,0], pos:BALANCE.START_POS.slice(), prio:null,
+      missed:[false,false], exposed:[false,false],
+      pressure:[0,0], consecTaken:[0,0], breathe:[2,2],
+      lastActs:[[],[]], log:[], phase:'resolve', timerDur:9, aiChoice:null,
+      tellOn:false, tellType:null, anim:null, lamps:[null,null], verdict:'', round:0 };
+  }
+  /* un assalto completo: il bot-giocatore usa botFn(valid)->azione; l'IA usa aiChoose. */
+  function playBout(archId,tier,seed,botFn,carry){
+    setup(archId,tier,seed,carry);
+    const b=G.bout, aiActs={}; let guard=0;
+    while(b.score[0]<b.touches&&b.score[1]<b.touches&&guard++<120){
+      const valid=[...combat.validActs(0)];
+      const aL=botFn(valid,b);
+      const aR=ai.aiChoose(); aiActs[aR]=(aiActs[aR]||0)+1;
+      combat.resolveTurn(aL,aR);
+    }
+    return {win:b.score[1]>b.score[0], sc:b.score.slice(), turns:guard, aiActs};
+  }
+  const spammer=act=>valid=>valid.includes(act)?act:(valid.includes('SF')?'SF':valid[0]);
+  /* bot a BIAS stazionario: 62% finta, resto attacco. Un'abitudine di frequenza,
+     non una sequenza: il contatore legacy la coglie solo sulle rare serie di 3,
+     il modello la stima di continuo dal contesto e la punisce (PF/CT sulla finta) */
+  const biasedBot=(valid,b)=>{ const a=seededRand()<0.62?'FA':'AT';
+    return valid.includes(a)?a:(valid.includes('SF')?'SF':valid[0]); };
+  const randBot=(valid,b)=>{ const p=valid.filter(a=>a!=='BR'); return p[(seededRand()*p.length)|0]; };
+  // rng indipendente per il bot casuale (non tocca lo stream 'bout')
+  let _s=99991; function seededRand(){ _s=(_s*1664525+1013904223)>>>0; return _s/4294967296; }
+
+  function run(archId,tier,botFn,n,seed0,carry){
+    let aw=0,turns=0; const acts={};
+    for(let i=0;i<n;i++){ const r=playBout(archId,tier,seed0+i*7919,botFn,carry);
+      if(r.win)aw++; turns+=r.turns; for(const k in r.aiActs) acts[k]=(acts[k]||0)+r.aiActs[k]; }
+    return {wr:aw/n, turns:turns/n, acts};
+  }
+  function entropy(acts){ const tot=Object.values(acts).reduce((s,v)=>s+v,0)||1; let h=0;
+    for(const k in acts){ const p=acts[k]/tot; if(p>0) h-=p*Math.log2(p); } return h; }
+  function pct(x){ return (x*100).toFixed(1)+'%'; }
+
+  G.weapon='fioretto'; resetCareer('fioretto','Sim');
+  const N=200;
+
+  // === 1. win-rate contro uno SPAMMER di attacchi (misura la punizione dei pattern) ===
+  log.push('<h2>IA vs spammer di ATTACCHI (fioretto, N='+N+'/matchup)</h2>');
+  log.push('<table><tr><th>archetipo</th><th>tier</th><th>α adapt</th><th>win-rate IA</th><th>tempi/assalto</th></tr>');
+  const rows=[
+    ['fin',1],['fin',3],['cam',1],['cam',3],['vet',1],['vet',3]
+  ];
+  const res={};
+  for(const [id,tr] of rows){
+    const r=run(id,tr,spammer('AT'),N,1000);
+    res[id+tr]=r;
+    log.push('<tr><td>'+ARCH[id].nome+'</td><td>'+tr+'</td><td>'+(ARCH[id].adapt?ARCH[id].adapt.alpha:'-')+'</td><td>'+pct(r.wr)+'</td><td>'+r.turns.toFixed(1)+'</td></tr>');
+  }
+  log.push('</table>');
+
+  // === 2. il valore del modello: bias stazionario che il legacy legge male ===
+  log.push('<h2>Veterano tier 3 vs bot a bias (62% finta): modello vs euristica legacy</h2>');
+  const spamModelWR=run('vet',3,spammer('AT'),N,2000).wr;   // competenza sul caso banale
+  const BN=400;   // più campioni: il vantaggio è statistico
+  const modelWR=run('vet',3,biasedBot,BN,2100).wr;
+  BALANCE.AI_LEGACY=true;  const legacyWR=run('vet',3,biasedBot,BN,2100).wr;  BALANCE.AI_LEGACY=false;
+  log.push('<table><tr><th>modalità</th><th>win-rate vs bias 62% finta</th></tr>'+
+    '<tr><td>modello (F3)</td><td>'+pct(modelWR)+'</td></tr>'+
+    '<tr><td>legacy anti-spam</td><td>'+pct(legacyWR)+'</td></tr></table>'+
+    '<div>(competenza sul caso banale — modello vs spammer puro: '+pct(spamModelWR)+')</div>');
+
+  // === 3. entropia delle azioni del Campione (non deve collassare su una mossa) ===
+  log.push('<h2>Entropia azioni IA vs bot casuale (varietà — anti-lookup)</h2>');
+  const camR=run('cam',3,randBot,N,3000), aggR=run('fin',1,randBot,N,3000);
+  log.push('<table><tr><th>archetipo</th><th>entropia (bit)</th><th>azioni</th></tr>'+
+    '<tr><td>Campione t3</td><td>'+entropy(camR.acts).toFixed(2)+'</td><td>'+Object.keys(camR.acts).length+'</td></tr>'+
+    '<tr><td>Fintatore t1</td><td>'+entropy(aggR.acts).toFixed(2)+'</td><td>'+Object.keys(aggR.acts).length+'</td></tr></table>');
+
+  // === 4. carry: il Veterano migliora contro lo stesso schema tra match consecutivi ===
+  log.push('<h2>Carry del Veterano: 1° assalto vs 6° assalto (stesso spammer, memoria attiva)</h2>');
+  G.aimem={};
+  let firstWR=0, laterWR=0; const M=120;
+  for(let s=0;s<M;s++){ G.aimem={}; // sessione indipendente per seed
+    const seq=[]; for(let k=0;k<6;k++) seq.push(playBout('vet',2,4000+s*31+k,spammer('FA'),true).win);
+    if(seq[0])firstWR++; if(seq[5])laterWR++;
+  }
+  log.push('<table><tr><th>assalto</th><th>win-rate IA</th></tr>'+
+    '<tr><td>1°</td><td>'+pct(firstWR/M)+'</td></tr><tr><td>6° (memoria)</td><td>'+pct(laterWR/M)+'</td></tr></table>');
+
+  // === verdetti automatici ===
+  log.push('<h2>Verdetti</h2>');
+  const check=(name,cond)=>log.push('<div class="'+(cond?'pass':'fail')+'">'+(cond?'PASS':'FAIL')+' — '+name+'</div>');
+  check('un lettore forte punisce un pattern fisso nettamente più di un archetipo a tier basso (Vet t3 > Fin t1 +5pt)', res.vet3.wr>res.fin1.wr+0.05);
+  check('competenza: il modello schiaccia lo spammer puro (Veterano t3 > 80%)', spamModelWR>0.80);
+  check('più tier = più punizione dello spammer (Veterano t3 ≥ t1)', res.vet3.wr>=res.vet1.wr-0.03);
+  check('il modello ≥ euristica legacy sul bias (non peggiora, spesso meglio)', modelWR>=legacyWR-0.01);
+  check('il Campione resta vario (entropia > 1.4 bit, ≥5 azioni)', entropy(camR.acts)>1.4 && Object.keys(camR.acts).length>=5);
+  check('la memoria non peggiora contro lo schema ripetuto (6° ≥ 1° − 5pt)', laterWR/M>=firstWR/M-0.05);
+
+  localStorage.setItem=realSet;
+}catch(e){ log.push('<div class="fail">ERROR — '+e.message+'\n'+(e.stack||'')+'</div>'); }
+document.getElementById('out').innerHTML=log.join('\n');
+document.title='ai-done';
+</script>
+</body>
+</html>

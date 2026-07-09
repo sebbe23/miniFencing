@@ -1,6 +1,6 @@
-/* Service worker TOCCATA! — cache-first con precache versionato.
+/* Service worker Mini Fencing — cache-first con precache versionato.
    Per pubblicare un aggiornamento: incrementare CACHE. */
-const CACHE = 'toccata-v7';
+const CACHE = 'minifencing-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -8,11 +8,22 @@ const ASSETS = [
   './css/style.css',
   './js/main.js',
   './js/balance.js',
+  './js/rng.js',
+  './js/events.js',
+  './js/track.js',
+  './js/meta.js',
+  './js/weekly.js',
+  './js/achievements.js',
+  './js/shop.js',
+  './js/i18n/index.js',
+  './js/i18n/it.js',
+  './js/i18n/en.js',
   './js/data.js',
   './js/archetypes.js',
   './js/state.js',
   './js/combat.js',
   './js/ai.js',
+  './js/aimodel.js',
   './js/sprites.js',
   './js/scenes.js',
   './js/ui.js',

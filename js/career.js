@@ -1,18 +1,18 @@
 /* ============================================================
    === CARRIERA ===  circuiti, tornei, tabellone, rivale
    ============================================================ */
-import { rnd } from './balance.js';
+import { BALANCE, rnd } from './balance.js';
 import { ARCH, OPP_NAMES, OPP_PALS } from './archetypes.js';
 import { G } from './state.js';
+import { t } from './i18n/index.js';
 
 export const CIRCUITS=[
-  { nome:'Circuito Regionale',      tornei:2, incontri:3, pool:['agg','att','fin'],                   theme:'palestra' },
-  { nome:'Circuito Nazionale',      tornei:2, incontri:4, pool:['agg','att','fin','man','mur'],       theme:'palazzetto' },
-  { nome:'Circuito Internazionale', tornei:2, incontri:4, pool:['agg','att','fin','man','mur','vet'], theme:'arena' }
+  { get nome(){return t('circ.0')}, tornei:2, incontri:3, pool:['agg','att','fin'],                   theme:'palestra' },
+  { get nome(){return t('circ.1')}, tornei:2, incontri:4, pool:['agg','att','fin','man','mur'],       theme:'palazzetto' },
+  { get nome(){return t('circ.2')}, tornei:2, incontri:4, pool:['agg','att','fin','man','mur','vet'], theme:'arena' }
 ];
 export function currentCircuit(){ return CIRCUITS[Math.min(G.circuit,CIRCUITS.length-1)]; }
-export const ROUND_NAMES=['Ottavi di finale','Quarti di finale','Semifinale','FINALE'];
-export function roundName(i,tot){ return ROUND_NAMES.slice(-tot)[i]; }
+export function roundName(i,tot){ return [t('round.0'),t('round.1'),t('round.2'),t('round.3')].slice(-tot)[i]; }
 
 export function newBracket(){
   const c=currentCircuit();
@@ -31,7 +31,7 @@ export function newBracket(){
     }
     const ni=(G.tier+i)%3;
     const o={ arch:archId, nome:OPP_NAMES[archId][ni],
-      pal:OPP_PALS[ni]||ARCH[archId].pal, diff:i + G.tier*1.2 };
+      pal:OPP_PALS[ni]||ARCH[archId].pal, diff:i + G.tier*BALANCE.TIER_DIFF };
     if(rivalHere){ o.nome=G.rival.nome; o.pal=G.rival.pal; o.diff+=1; o.rival=true; }
     if(champHere){ o.pal=ARCH.cam.pal; o.diff+=1.5; }
     if(last) o.last=true;                  // finale: sfondo e musica da gran serata
@@ -55,7 +55,7 @@ export function careerNodes(){
         finale10:ci>=2, rival:!!G.rival&&state==='current'});
     }
   }
-  nodes.push({elite:true,nome:'Circuito élite',pool:CIRCUITS[2].pool.concat('cam'),
+  nodes.push({elite:true,nome:t('brk.eyebrowElite'),pool:CIRCUITS[2].pool.concat('cam'),
     incontri:CIRCUITS[2].incontri, state:G.elite?'current':'locked',
     finale10:true, titoliElite:Math.max(0,G.titles-6), rival:!!G.rival&&G.elite});
   return nodes;

@@ -27,6 +27,11 @@ export const G = {
   streak:0, bestStreak:0,      // vittorie consecutive in carriera
   appearance:{suit:null,mask:null,blade:null,glove:null,deco:null,title:null}, // null = default; solo estetica
   archive:emptyArchive(),
+  aimem:{},                    // {archId:{transC,samples}} — carry IA tra i match (Veterano/Campione/rivale)
+  profile:{trans:{},n:0},      // profilo del giocatore per arma → fantasma (F3/F7, hook online)
+  counters:{},                 // contatori piatti (track.js): base per achievement/settimanali/ghost
+  seedLog:[],                  // seed degli ultimi assalti (replay/verifica)
+  meta:{ v:2, ach:{}, wpnTourn:{}, gems:0, owned:{}, wk:{week:null,counts:{},claimed:{},spar:{},train:0} }, // GLOBALE fra gli slot (meta.js), non azzerato da resetCareer
   options:{ music:true, sfx:true, vibra:true },
   lessonDone:false,
   bout:null, train:null
@@ -40,6 +45,8 @@ export function resetCareer(weapon,name){
   G.lessonDone=false;
   G.bracket=null; G.bout=null; G.train=null;
   G.archive=emptyArchive();
+  G.aimem={}; G.profile={trans:{},n:0};
+  G.counters={}; G.seedLog=[];
   G.defeated={}; G.sparRewarded={}; G.palmares=[];
   G.streak=0; G.bestStreak=0;
   G.appearance={suit:null,mask:null,blade:null,glove:null,deco:null,title:null};

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>TOCCATA! — Fencing RPG</title>
+<title>Mini Fencing — GDR di scherma</title>
 <meta name="description" content="Un GDR di scherma a turni: distanza, pedana, convenzione. Una stoccata alla volta.">
 <meta name="theme-color" content="#14162b">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,97 +21,108 @@
   <section id="scrTitle" class="screen on">
     <canvas id="cvTitle" width="480" height="180"></canvas>
     <div>
-      <div class="eyebrow">Un GDR di scherma a turni</div>
-      <h1 class="title-big">TOCCATA!</h1>
-      <div class="small">Distanza, pedana, convenzione. Una stoccata alla volta.</div>
+      <div class="eyebrow" data-i18n="title.eyebrow">Un GDR di scherma a turni</div>
+      <h1 class="title-big">MINI FENCING</h1>
+      <div class="small" data-i18n="title.tag">Distanza, pedana, convenzione. Una stoccata alla volta.</div>
     </div>
     <div id="saveList" class="menu" style="display:none"></div>
     <div class="card">
-      <h3>Nome del tiratore</h3>
+      <h3 data-i18n="title.nameLbl">Nome del tiratore</h3>
       <input id="inName" type="text" maxlength="14" value="Tiratore" autocomplete="off">
     </div>
     <div class="card">
-      <h3>Scegli l'arma</h3>
+      <h3 data-i18n="title.weaponLbl">Scegli l'arma</h3>
       <div class="wpick">
-        <button data-w="fioretto"><span class="ico">🤺</span><span class="wname">Fioretto</span><span class="wtag">Tecnico. Finte e parate. Convenzione.</span></button>
-        <button data-w="spada"><span class="ico">⚔️</span><span class="wname">Spada</span><span class="wtag">Paziente. Niente priorità: la doppia vale.</span></button>
-        <button data-w="sciabola"><span class="ico">🗡️</span><span class="wname">Sciabola</span><span class="wtag">Aggressiva. Frecciata, tempi stretti.</span></button>
+        <button data-w="fioretto"><span class="ico">🤺</span><span class="wname" data-i18n="wpn.fioretto">Fioretto</span><span class="wtag" data-i18n="title.wtag.fioretto">Tecnico. Finte e parate. Convenzione.</span></button>
+        <button data-w="spada"><span class="ico">⚔️</span><span class="wname" data-i18n="wpn.spada">Spada</span><span class="wtag" data-i18n="title.wtag.spada">Paziente. Niente priorità: la doppia vale.</span></button>
+        <button data-w="sciabola"><span class="ico">🗡️</span><span class="wname" data-i18n="wpn.sciabola">Sciabola</span><span class="wtag" data-i18n="title.wtag.sciabola">Aggressiva. Frecciata, tempi stretti.</span></button>
       </div>
     </div>
-    <button id="btnStart" class="primary">Entra in sala d'armi</button>
-    <button id="btnQuick">⚡ Subito in pedana (salta la lezione)</button>
+    <button id="btnStart" class="primary" data-i18n="title.start">Entra in sala d'armi</button>
+    <button id="btnQuick" data-i18n="title.quick">⚡ Subito in pedana (salta la lezione)</button>
   </section>
 
   <!-- ============ HUB ============ -->
   <section id="scrHub" class="screen">
     <canvas id="cvHub" width="480" height="170"></canvas>
     <div>
-      <div class="eyebrow">Sala d'Armi</div>
+      <div class="eyebrow" data-i18n="hub.eyebrow">Sala d'Armi</div>
       <h2 id="hubName" style="font-size:20px;color:var(--white)"></h2>
       <div class="small" id="hubSub"></div>
     </div>
     <div id="hubGrid">
-      <button id="btnTorneo" class="primary"><span class="qico">🏆</span><span id="btnTorneoLbl">Carriera</span></button>
-      <button id="btnHubTrain"><span class="qico">🎯</span>Allenamento</button>
-      <button id="btnHubAthlete"><span class="qico">🤺</span>Atleta</button>
-      <button id="btnHubArchives"><span class="qico">📖</span>Archivi</button>
+      <button id="btnTorneo" class="primary"><span class="qico">🏆</span><span id="btnTorneoLbl" data-i18n="hub.career">Carriera</span></button>
+      <button id="btnHubTrain"><span class="qico">🎯</span><span data-i18n="hub.train">Allenamento</span></button>
+      <button id="btnHubAthlete"><span class="qico">🤺</span><span data-i18n="hub.athlete">Atleta</span></button>
+      <button id="btnHubArchives"><span class="qico">📖</span><span data-i18n="hub.archives">Archivi</span></button>
     </div>
-    <div id="hubFoot"><button id="btnHubOpts" title="Opzioni">⚙</button></div>
+    <div id="hubFoot"><button id="btnHubOpts" data-i18n-title="hub.opts" title="Opzioni">⚙</button></div>
     <div class="hubOverlay" id="ovlTrain" hidden>
       <div class="hubPanel card">
-        <div class="hubPanelHead"><h3>Allenamento</h3><button class="ovlClose ghost">✕</button></div>
+        <div class="hubPanelHead"><h3 data-i18n="hub.train">Allenamento</h3><button class="ovlClose ghost">✕</button></div>
         <div class="menu">
-          <button id="btnLesson">📚 Lezioni col maestro</button>
-          <button id="btnSpar">🤺 Sala sparring</button>
-          <button id="btnTrain">🎯 Allenamento riflessi</button>
+          <button id="btnLesson" data-i18n="hub.lessons">📚 Lezioni col maestro</button>
+          <button id="btnSpar" data-i18n="hub.sparring">🤺 Sala sparring</button>
+          <button id="btnTrain" data-i18n="hub.reflexes">🎯 Allenamento riflessi</button>
         </div>
       </div>
     </div>
     <div class="hubOverlay" id="ovlAthlete" hidden>
       <div class="hubPanel card">
-        <div class="hubPanelHead"><h3>Atleta</h3><button class="ovlClose ghost">✕</button></div>
+        <div class="hubPanelHead"><h3 data-i18n="hub.athlete">Atleta</h3><button class="ovlClose ghost">✕</button></div>
         <div class="menu">
-          <button id="btnSchool">🎖 Abilità <span id="hubPts" class="ptsBadge"></span></button>
-          <button id="btnStats">📋 Scheda tiratore</button>
-          <button id="btnHubCustom">🎽 Personalizza</button>
+          <button id="btnSchool"><span data-i18n="hub.school">🎖 Abilità</span> <span id="hubPts" class="ptsBadge"></span></button>
+          <button id="btnTrophies" data-i18n="hub.trophies">🏅 Trofei</button>
+          <button id="btnStats" data-i18n="hub.profile">📋 Scheda tiratore</button>
+          <button id="btnHubCustom" data-i18n="hub.customize">🎽 Personalizza</button>
+          <button id="btnShop" data-i18n="hub.shop">🛍 Negozio</button>
         </div>
       </div>
     </div>
     <div class="hubOverlay" id="ovlArchives" hidden>
       <div class="hubPanel card">
-        <div class="hubPanelHead"><h3>Archivi</h3><button class="ovlClose ghost">✕</button></div>
+        <div class="hubPanelHead"><h3 data-i18n="hub.archives">Archivi</h3><button class="ovlClose ghost">✕</button></div>
         <div class="menu">
-          <button id="btnGloss">📖 Glossario di sala</button>
-          <button id="btnArchive">📓 Archivio tecnico</button>
+          <button id="btnGloss" data-i18n="hub.glossary">📖 Glossario di sala</button>
+          <button id="btnArchive" data-i18n="hub.archive">📓 Archivio tecnico</button>
         </div>
       </div>
     </div>
     <div class="hubOverlay" id="ovlOpts" hidden>
       <div class="hubPanel card">
-        <div class="hubPanelHead"><h3>Opzioni</h3><button class="ovlClose ghost">✕</button></div>
+        <div class="hubPanelHead"><h3 data-i18n="hub.opts">Opzioni</h3><button class="ovlClose ghost">✕</button></div>
         <div class="row">
-          <button id="optSfx" class="opt">🔊 SFX</button>
-          <button id="optMusic" class="opt">🎵 Musica</button>
-          <button id="optVibra" class="opt">📳 Vibra</button>
+          <button id="optSfx" class="opt" data-i18n="opt.sfx">🔊 SFX</button>
+          <button id="optMusic" class="opt" data-i18n="opt.music">🎵 Musica</button>
+          <button id="optVibra" class="opt" data-i18n="opt.vibra">📳 Vibra</button>
         </div>
+        <div class="row" style="margin-top:8px">
+          <button id="optExport" class="opt" data-i18n="opt.export">💾 Esporta</button>
+          <button id="optImport" class="opt" data-i18n="opt.import">📥 Importa</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button id="optLang" class="opt" data-i18n="opt.lang">🌐 Lingua: IT</button>
+        </div>
+        <textarea id="bakText" rows="3" style="margin-top:8px" hidden></textarea>
+        <div class="small" id="bakMsg" style="margin-top:4px" hidden></div>
       </div>
     </div>
   </section>
 
   <!-- ============ CARRIERA (mappa) ============ -->
   <section id="scrCareer" class="screen">
-    <div><div class="eyebrow">Carriera</div><h2 id="carTitle" style="font-size:18px"></h2>
+    <div><div class="eyebrow" data-i18n="career.eyebrow">Carriera</div><h2 id="carTitle" style="font-size:18px"></h2>
     <div class="small" id="carSub"></div></div>
     <div id="carMap"></div>
-    <button id="btnCarBack" class="ghost">← Sala d'armi</button>
+    <button id="btnCarBack" class="ghost" data-i18n="career.back">← Sala d'armi</button>
   </section>
 
   <!-- ============ BRACKET ============ -->
   <section id="scrBracket" class="screen">
-    <div><div class="eyebrow" id="brkEyebrow">Tabellone</div><h2 id="brkTitle" style="font-size:18px"></h2></div>
+    <div><div class="eyebrow" id="brkEyebrow" data-i18n="brk.eyebrow">Tabellone</div><h2 id="brkTitle" style="font-size:18px"></h2></div>
     <div class="card bracket" id="brkList"></div>
-    <button id="btnFight" class="primary">In pedana!</button>
-    <button id="btnBrkBack" class="ghost">← Carriera</button>
+    <button id="btnFight" class="primary" data-i18n="brk.fight">In pedana!</button>
+    <button id="btnBrkBack" class="ghost" data-i18n="brk.back">← Carriera</button>
   </section>
 
   <!-- ============ BOUT ============ -->
@@ -124,53 +135,55 @@
         <div id="timerWrap"><span id="timerTxt">·</span></div>
       </div>
       <canvas id="cv" width="480" height="270"></canvas>
-      <div id="verdict"><span class="vmark">▌</span><span id="verdictTxt">In guardia. Pronti? … A voi!</span></div>
+      <div id="verdict"><span class="vmark">▌</span><span id="verdictTxt" data-i18n="cmb.intro">In guardia. Pronti? … A voi!</span></div>
     </div>
     <div class="ctrlCol">
-      <div id="pressWrap">PRESSIONE <div id="pressBar"><div id="pressFill"></div></div><span id="pressVal">0</span></div>
+      <div id="pressWrap"><span data-i18n="bout.pressure">PRESSIONE</span> <div id="pressBar"><div id="pressFill"></div></div><span id="pressVal">0</span></div>
       <div class="card" id="scoutPanel" hidden></div>
       <div id="moveRow">
-        <button id="aSB"><span class="ico">◀</span> Passo indietro</button>
-        <button id="aSF">Passo avanti <span class="ico">▶</span></button>
-        <button id="aBR">😮‍💨 Respira (<span id="brLeft">2</span>)</button>
+        <button id="aSB" data-i18n-html="bout.stepBack"><span class="ico">◀</span> Passo indietro</button>
+        <button id="aSF" data-i18n-html="bout.stepFwd">Passo avanti <span class="ico">▶</span></button>
+        <button id="aBR" data-i18n-html="bout.breathe">😮‍💨 Respira (<span id="brLeft">2</span>)</button>
       </div>
       <div id="actions">
-        <button id="aAT"><span class="ico">➹</span>Attacco</button>
-        <button id="aFA"><span class="ico">〰️</span>Finta+att.</button>
-        <button id="aPR"><span class="ico">⛨</span>Parata-risp.</button>
-        <button id="aCT"><span class="ico">✦</span>Controtempo</button>
-        <button id="aPF"><span class="ico">⚙</span>Presa di ferro</button>
-        <button id="aRM"><span class="ico">↻</span>Remise</button>
-        <button id="btnQuit" class="ghost" style="grid-column:span 2">Abbandona</button>
+        <button id="aAT" data-i18n-html="bout.aAT"><span class="ico">➹</span>Attacco</button>
+        <button id="aFA" data-i18n-html="bout.aFA"><span class="ico">〰️</span>Finta+att.</button>
+        <button id="aPR" data-i18n-html="bout.aPR"><span class="ico">⛨</span>Parata-risp.</button>
+        <button id="aCT" data-i18n-html="bout.aCT"><span class="ico">✦</span>Controtempo</button>
+        <button id="aPF" data-i18n-html="bout.aPF"><span class="ico">⚙</span>Presa di ferro</button>
+        <button id="aRM" data-i18n-html="bout.aRM"><span class="ico">↻</span>Remise</button>
+        <button id="btnQuit" class="ghost" style="grid-column:span 2" data-i18n="bout.abandon">Abbandona</button>
       </div>
-      <button id="contBtn" class="primary">Prossimo tempo ▶</button>
-      <footer>Tastiera: ◀▶ passi · 1 att · 2 finta · 3 parata · 4 controtempo · 5 ferro · 6 remise · B respira · Invio continua</footer>
+      <button id="contBtn" class="primary" data-i18n="bout.next">Prossimo tempo ▶</button>
+      <footer data-i18n="bout.kbd">Tastiera: ◀▶ passi · 1 att · 2 finta · 3 parata · 4 controtempo · 5 ferro · 6 remise · B respira · Invio continua</footer>
     </div>
   </section>
 
   <!-- ============ TRAINING ============ -->
   <section id="scrTrain" class="screen">
-    <div><div class="eyebrow">Allenamento</div><h2 style="font-size:18px">Riflessi col maestro</h2>
-    <div class="small">Quando il maestro alza il braccio, tocca subito lo schermo (o premi SPAZIO). 10 round.</div></div>
+    <div><div class="eyebrow" data-i18n="train.eyebrow">Allenamento</div><h2 style="font-size:18px" data-i18n="train.title">Riflessi col maestro</h2>
+    <div class="small" data-i18n="train.desc">Quando il maestro alza il braccio, tocca subito lo schermo (o premi SPAZIO). 10 round.</div></div>
     <canvas id="cvTrain" width="480" height="220"></canvas>
-    <div class="card" id="trainMsg">Tocca «Via» per iniziare.</div>
-    <button id="btnTrainGo" class="primary">Via</button>
-    <button id="btnTrainBack" class="ghost">← Sala d'armi</button>
+    <div class="card" id="trainMsg" data-i18n="train.startHint">Tocca «Via» per iniziare.</div>
+    <button id="btnTrainGo" class="primary" data-i18n="train.go">Via</button>
+    <button id="btnTrainBack" class="ghost" data-i18n="career.back">← Sala d'armi</button>
   </section>
 
   <!-- ============ RIEPILOGO ASSALTO ============ -->
   <section id="scrSummary" class="screen">
-    <div><div class="eyebrow">Fine assalto</div><h2 id="sumTitle" style="font-size:20px"></h2>
+    <div><div class="eyebrow" data-i18n="sum.eyebrow">Fine assalto</div><h2 id="sumTitle" style="font-size:20px"></h2>
     <div class="small" id="sumSub"></div></div>
     <div class="card" id="sumBody"></div>
     <div class="card" id="sumMaestro"></div>
-    <button id="btnSumGo" class="primary">Continua ▶</button>
+    <div class="card" id="sumCoach" hidden></div>
+    <button id="btnCoach" class="ghost" hidden>🧠</button>
+    <button id="btnSumGo" class="primary" data-i18n="sum.continue">Continua ▶</button>
   </section>
 
   <!-- ============ SCUOLA DI SCHERMA ============ -->
   <section id="scrSchool" class="screen">
-    <div><div class="eyebrow">Abilità</div><h2 style="font-size:18px" id="schTitle">Allenati e cresci</h2>
-    <div class="small">Punti allenamento: <b id="schPts" class="ptsBig">0</b> ◆ · +1 statistica = 1 ◆ · perk = 2–3 ◆</div></div>
+    <div><div class="eyebrow" data-i18n="sch.eyebrow">Abilità</div><h2 style="font-size:18px" id="schTitle">Allenati e cresci</h2>
+    <div class="small" data-i18n-html="sch.ptsLine">Punti allenamento: <b id="schPts" class="ptsBig">0</b> ◆ · +1 statistica = 1 ◆ · perk = 2–3 ◆</div></div>
     <div id="schBanner" hidden></div>
     <div class="card" id="schStats"></div>
     <div id="schTree"></div>
@@ -180,69 +193,88 @@
 
   <!-- ============ LEZIONI (capitoli) ============ -->
   <section id="scrLessons" class="screen">
-    <div><div class="eyebrow">Lezioni col maestro</div><h2 style="font-size:18px">I capitoli della scherma</h2>
+    <div><div class="eyebrow" data-i18n="less.eyebrow">Lezioni col maestro</div><h2 style="font-size:18px" data-i18n="less.title">I capitoli della scherma</h2>
     <div class="small" id="lessSub"></div></div>
     <div id="lessList" class="menu"></div>
-    <button id="btnLessBack" class="ghost">← Sala d'armi</button>
+    <button id="btnLessBack" class="ghost" data-i18n="less.back">← Sala d'armi</button>
   </section>
 
   <!-- ============ ARCHIVE ============ -->
   <section id="scrArchive" class="screen">
-    <div><div class="eyebrow">Archivio tecnico</div><h2 style="font-size:18px">Quaderno degli avversari</h2>
-    <div class="small">Osserva 8 tempi dello stesso schermidore per compilarne la scheda: da lì in poi i suoi tell lampeggiano in giallo.</div></div>
+    <div><div class="eyebrow" data-i18n="archv.eyebrow">Archivio tecnico</div><h2 style="font-size:18px" data-i18n="archv.title">Quaderno degli avversari</h2>
+    <div class="small" data-i18n="archv.desc">Osserva 8 tempi dello stesso schermidore per compilarne la scheda: da lì in poi i suoi tell lampeggiano in giallo.</div></div>
     <div id="archList" class="menu"></div>
-    <button id="btnArchBack" class="ghost">← Sala d'armi</button>
+    <button id="btnArchBack" class="ghost" data-i18n="archv.back">← Sala d'armi</button>
   </section>
 
   <!-- ============ SPARRING ============ -->
   <section id="scrSpar" class="screen">
-    <div><div class="eyebrow">Sala sparring</div><h2 style="font-size:18px">Rivincite libere</h2>
+    <div><div class="eyebrow" data-i18n="spar.eyebrow">Sala sparring</div><h2 style="font-size:18px" data-i18n="spar.title">Rivincite libere</h2>
     <div class="small" id="sparSub"></div></div>
     <div class="row" id="sparLvls"></div>
     <div id="sparList" class="menu"></div>
-    <button id="btnSparBack" class="ghost">← Sala d'armi</button>
+    <button id="btnSparBack" class="ghost" data-i18n="spar.back">← Sala d'armi</button>
   </section>
 
   <!-- ============ GLOSSARIO ============ -->
   <section id="scrGloss" class="screen">
-    <div><div class="eyebrow">Glossario di sala</div><h2 style="font-size:18px">Regole e azioni</h2></div>
+    <div><div class="eyebrow" data-i18n="gloss.eyebrow">Glossario di sala</div><h2 style="font-size:18px" data-i18n="gloss.title">Regole e azioni</h2></div>
     <div class="card" id="glossBody"></div>
-    <button id="btnGlossBack" class="ghost">← Indietro</button>
+    <button id="btnGlossBack" class="ghost" data-i18n="gloss.back">← Indietro</button>
+  </section>
+
+  <!-- ============ NEGOZIO ============ -->
+  <section id="scrShop" class="screen">
+    <div><div class="eyebrow" data-i18n="shop.eyebrow">Negozio</div><h2 style="font-size:18px" data-i18n="shop.title">La bottega del sarto</h2>
+    <div class="small"><span data-i18n="shop.desc">Solo estetica, pagata in Lustrini guadagnati giocando.</span> <b id="shopGems" style="color:var(--brass)">✦ 0</b></div></div>
+    <div id="shopList" class="menu"></div>
+    <button id="btnShopBack" class="ghost" data-i18n="shop.back">← Sala d'armi</button>
+  </section>
+
+  <!-- ============ TROFEI ============ -->
+  <section id="scrTrophies" class="screen">
+    <div><div class="eyebrow" data-i18n="trophies.eyebrow">Trofei</div><h2 style="font-size:18px" data-i18n="trophies.title">Traguardi e obiettivi</h2>
+    <div class="small" data-i18n="trophies.desc">Obiettivi settimanali uguali per tutti e trofei da collezione.</div></div>
+    <div id="trophyBody"></div>
+    <button id="btnTrophyBack" class="ghost" data-i18n="trophies.back">← Sala d'armi</button>
   </section>
 
   <!-- ============ PROFILO ATLETA ============ -->
   <section id="scrStats" class="screen">
-    <div><div class="eyebrow">Profilo atleta</div><h2 style="font-size:18px" id="stName"></h2>
+    <div><div class="eyebrow" data-i18n="prof.eyebrow">Profilo atleta</div><h2 style="font-size:18px" id="stName"></h2>
     <div class="small" id="stTitle" style="color:var(--brass)"></div></div>
     <canvas id="cvProfile" width="480" height="120"></canvas>
     <div class="card" id="stBody"></div>
-    <button id="btnCustom">🎽 Personalizza</button>
-    <button id="btnStatsBack" class="ghost">← Sala d'armi</button>
+    <button id="btnCustom" data-i18n="prof.customize">🎽 Personalizza</button>
+    <button id="btnStatsBack" class="ghost" data-i18n="prof.back">← Sala d'armi</button>
   </section>
 
   <!-- ============ PERSONALIZZA ============ -->
   <section id="scrCustom" class="screen">
-    <div><div class="eyebrow">Personalizza</div><h2 style="font-size:18px">Il tuo stile</h2>
-    <div class="small">Si sblocca vincendo tornei e imprese. Solo estetica: in pedana conta la scherma.</div></div>
+    <div><div class="eyebrow" data-i18n="cust.eyebrow">Personalizza</div><h2 style="font-size:18px" data-i18n="cust.title">Il tuo stile</h2>
+    <div class="small" data-i18n="cust.desc">Si sblocca vincendo tornei e imprese. Solo estetica: in pedana conta la scherma.</div></div>
     <canvas id="cvCustom" width="480" height="140"></canvas>
     <div id="cusBody" class="menu"></div>
-    <button id="btnCustomBack" class="ghost">← Profilo</button>
+    <button id="btnCustomBack" class="ghost" data-i18n="cust.back">← Profilo</button>
   </section>
 
   <!-- ============ VICTORY ============ -->
   <section id="scrWin" class="screen">
     <canvas id="cvWin" width="480" height="200"></canvas>
-    <div><div class="eyebrow">Podio</div><h2 id="winTitle" style="font-size:22px;color:var(--brass)">CAMPIONE</h2>
+    <div><div class="eyebrow" data-i18n="win.eyebrow">Podio</div><h2 id="winTitle" style="font-size:22px;color:var(--brass)">CAMPIONE</h2>
     <div class="small" id="winSub"></div></div>
     <button id="btnNextTier" class="primary">Continua</button>
-    <button id="btnWinHub" class="ghost">← Sala d'armi</button>
+    <button id="btnWinHub" class="ghost" data-i18n="win.backHub">← Sala d'armi</button>
   </section>
+
+  <!-- ============ TOAST (notifiche trofei/settimanali) ============ -->
+  <div id="toastBox"></div>
 
   <!-- ============ MODALE CONFERMA ============ -->
   <div id="modalWrap" hidden>
     <div class="card" id="modalBox">
       <div id="modalTxt" style="margin-bottom:10px"></div>
-      <div class="row"><button id="modalYes" class="primary">Sì</button><button id="modalNo">No</button></div>
+      <div class="row"><button id="modalYes" class="primary" data-i18n="modal.yes">Sì</button><button id="modalNo" data-i18n="modal.no">No</button></div>
     </div>
   </div>
 

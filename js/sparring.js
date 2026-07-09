@@ -3,22 +3,24 @@
    Nessun effetto su carriera e record; ◆ +1 una tantum
    alla prima vittoria in sparring contro ciascun archetipo.
    ============================================================ */
+import { BALANCE } from './balance.js';
 import { G } from './state.js';
 import { ARCH, OPP_NAMES } from './archetypes.js';
 import { WEAPONS } from './data.js';
 import { newBout } from './combat.js';
 import { show } from './ui.js';
 import { drawFencer } from './sprites.js';
+import { t } from './i18n/index.js';
 
 export const SPAR_LEVELS=[
-  {id:'leggero', lbl:'Leggero',   d:-2},
-  {id:'pari',    lbl:'Alla pari', d:0},
-  {id:'duro',    lbl:'Duro',      d:2}
+  {id:'leggero', get lbl(){return t('spar.leggero')}, d:-2},
+  {id:'pari',    get lbl(){return t('spar.pari')},    d:0},
+  {id:'duro',    get lbl(){return t('spar.duro')},    d:2}
 ];
 let sparLevel='pari';   // scelta di sessione, non persistita
 
-/* «alla pari» ≈ difficoltà della finale del circuito attuale (career.js: diff = i + tier*1.2) */
-export function sparDiff(d){ return Math.max(0, G.tier*1.2 + d); }
+/* «alla pari» ≈ difficoltà della finale del circuito attuale (career.js: diff = i + tier*TIER_DIFF) */
+export function sparDiff(d){ return Math.max(0, G.tier*BALANCE.TIER_DIFF + d); }
 
 export function startSpar(archId, lvlId){
   const a=ARCH[archId]; if(!a||!G.defeated[archId]) return;
@@ -49,18 +51,16 @@ export function openSparring(){
     if(beaten){
       any=true;
       info.innerHTML='<h3>'+a.nome+'</h3><div class="small">'+WEAPONS[a.arma].label+' · '+a.stile+'</div>'+
-        (!G.sparRewarded[id]?'<div class="small" style="color:var(--brass)">◆ +1 alla prima vittoria in sparring</div>':'');
+        (!G.sparRewarded[id]?'<div class="small" style="color:var(--brass)">'+t('spar.reward')+'</div>':'');
       const b=document.createElement('button');
-      b.textContent='In pedana ▶'; b.style.flex='none'; b.style.alignSelf='center';
+      b.textContent=t('spar.go'); b.style.flex='none'; b.style.alignSelf='center';
       b.onclick=()=>startSpar(id);
       card.appendChild(b);
     } else {
-      info.innerHTML='<h3>???</h3><div class="small">'+WEAPONS[a.arma].label+' · battilo in torneo per sbloccare lo sparring.</div>';
+      info.innerHTML='<h3>'+t('spar.lockedName')+'</h3><div class="small">'+WEAPONS[a.arma].label+' · '+t('spar.locked')+'</div>';
     }
     list.appendChild(card);
   }
-  document.getElementById('sparSub').textContent=any?
-    'Rivincite libere: niente carriera, niente record. Scegli il livello e l’avversario.':
-    'Ancora nessuno sconfitto in torneo: vinci il tuo primo incontro per aprire la sala.';
+  document.getElementById('sparSub').textContent=t(any?'spar.subAny':'spar.subNone');
   show('scrSpar');
 }

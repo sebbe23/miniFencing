@@ -7,6 +7,7 @@ import { G, archUnlocked } from './state.js';
 import { px, drawFencer, fnt, h2 } from './sprites.js';
 import { playerPal, currentTitle } from './customize.js';
 import { drawBoutBG, boutThemeId, boutFinale, crowd } from './themes.js';
+import { t } from './i18n/index.js';
 
 let ctx=null;
 function boutCtx(){ return ctx||(ctx=document.getElementById('cv').getContext('2d')); }
@@ -56,11 +57,11 @@ export function renderBout(now){
   ctx.font=fnt(Math.round(25+(pop&&b.anim.ev.touch[0]?pop:0))); ctx.fillText(b.score[0],230,34);
   ctx.font=fnt(Math.round(25+(pop&&b.anim.ev.touch[1]?pop:0))); ctx.fillText(b.score[1],250,34);
   ctx.font=fnt(12); ctx.fillStyle='#9aa0c0';
-  ctx.fillText(WEAPONS[b.weapon].label.toUpperCase()+' · '+b.touches+' STOCCATE',240,50);
+  ctx.fillText(t('bout.touchesLbl',{w:WEAPONS[b.weapon].label.toUpperCase(),n:b.touches}),240,50);
   // match point lampeggiante
   if(b.phase!=='intro'&&(b.score[0]===b.touches-1||b.score[1]===b.touches-1)&&(now/500|0)%2){
     ctx.fillStyle='#ffd84d'; ctx.font=fnt(14); ctx.textAlign='center';
-    ctx.fillText('● MATCH POINT ●',240,64);
+    ctx.fillText(t('bout.matchpoint'),240,64);
   }
   // nomi
   ctx.font=fnt(14); ctx.fillStyle='#ece5d3';
@@ -91,7 +92,7 @@ export function renderBout(now){
       ctx.save(); ctx.strokeStyle='#ffd84d'; ctx.lineWidth=2; ctx.setLineDash([4,3]);
       ctx.strokeRect(posToX(b.pos[1])-26,py-64,52,64); ctx.restore();
       ctx.fillStyle='#ffd84d'; ctx.font=fnt(12); ctx.textAlign='center';
-      ctx.fillText('TELL!',posToX(b.pos[1]),py-68);
+      ctx.fillText(t('bout.tell'),posToX(b.pos[1]),py-68);
     }
   }
   // priorità
@@ -99,7 +100,7 @@ export function renderBout(now){
     const x=posToX(b.pos[b.prio]);
     ctx.fillStyle=(now/300|0)%2?'#d9a441':'#ffd84d';
     ctx.beginPath(); ctx.moveTo(x-6,py-72); ctx.lineTo(x+6,py-72); ctx.lineTo(x,py-64); ctx.fill();
-    ctx.font=fnt(11); ctx.textAlign='center'; ctx.fillText('PRIORITÀ',x,py-76);
+    ctx.font=fnt(11); ctx.textAlign='center'; ctx.fillText(t('bout.prio'),x,py-76);
   }
   // schermidori
   const myPal=playerPal();
@@ -142,7 +143,7 @@ export function renderBout(now){
     ctx.fillStyle='rgba(12,14,28,0.8)'; ctx.fillRect(150,84,180,44);
     ctx.strokeStyle='#d9a441'; ctx.lineWidth=3; ctx.strokeRect(150,84,180,44);
     ctx.fillStyle='#ffd84d'; ctx.font=fnt(21); ctx.textAlign='center';
-    ctx.fillText(b.opp.arch==='cam'?'GRAN FINALE':'FINALE',240,112);
+    ctx.fillText(t(b.opp.arch==='cam'?'bout.granFinale':'bout.finale'),240,112);
   }
   ctx.restore();
 }
@@ -208,7 +209,7 @@ export function drawHub(){
   // mensola trofei
   px(c,350,36,100,6,'#4a3a28');
   for(let i=0;i<Math.min(4,G.titles);i++){ px(c,358+i*24,18,12,18,'#d9a441'); px(c,356+i*24,34,16,3,'#8f6e2e'); }
-  if(!G.titles){ c.fillStyle='#565a78'; c.font=fnt(12); c.fillText('(mensola vuota)',358,30); }
+  if(!G.titles){ c.fillStyle='#565a78'; c.font=fnt(12); c.fillText(t('hub.shelfEmpty'),358,30); }
   // il maestro in fondo
   drawFencer(c,430,124,-1,{suit:'#5a4632',trim:'#d9a441',mask:'#d8d4c4'},'guard',0);
 }

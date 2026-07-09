@@ -63,6 +63,9 @@ export const sfx={
     const N=[523,659,784,1047]; N.forEach((f,i)=>tone(f,0.09,{type:'square',vol:0.4,when:i*0.06}));
     tone(1319,0.22,{type:'triangle',vol:0.5,when:0.24}); },
   lose(){ if(!on())return; const N=[392,330,262,196]; N.forEach((f,i)=>tone(f,0.2,{type:'triangle',vol:0.6,when:i*0.13})); },
+  badge(){ if(!on())return; // trofeo/settimanale sbloccato: fanfara luminosa a tre note
+    const N=[659,988,1319]; N.forEach((f,i)=>tone(f,0.12,{type:'triangle',vol:0.5,when:i*0.09}));
+    tone(1976,0.28,{type:'sine',vol:0.4,when:0.28}); },
   roar(){ if(!on())return; // boato del pubblico (arena internazionale)
     noise(0.55,{vol:0.5,freq:420,q:0.35}); noise(0.45,{vol:0.3,freq:900,q:0.5,when:0.08}); }
 };

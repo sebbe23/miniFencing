@@ -1,18 +1,21 @@
 /* ============================================================
    === DATI: azioni, armi, matrice di risoluzione ===
    ============================================================ */
+import { t } from './i18n/index.js';
+
 export const ACTS = ['AT','FA','PR','CT','PF','RM','SF','SB','BR','HS'];
+/* nomi via getter: si localizzano al volo (i testi vivono in js/i18n/) */
 export const ACT_INFO = {
-  AT:{n:'attacco',          btn:'aAT'}, FA:{n:'finta e attacco', btn:'aFA'},
-  PR:{n:'parata-risposta',  btn:'aPR'}, CT:{n:'controtempo',     btn:'aCT'},
-  PF:{n:'presa di ferro',   btn:'aPF'}, RM:{n:'remise',          btn:'aRM'},
-  SF:{n:'passo avanti',     btn:'aSF'}, SB:{n:'passo indietro',  btn:'aSB'},
-  BR:{n:'respiro',          btn:'aBR'}, HS:{n:'esitazione',      btn:null}
+  AT:{get n(){return t('act.AT')}, btn:'aAT'}, FA:{get n(){return t('act.FA')}, btn:'aFA'},
+  PR:{get n(){return t('act.PR')}, btn:'aPR'}, CT:{get n(){return t('act.CT')}, btn:'aCT'},
+  PF:{get n(){return t('act.PF')}, btn:'aPF'}, RM:{get n(){return t('act.RM')}, btn:'aRM'},
+  SF:{get n(){return t('act.SF')}, btn:'aSF'}, SB:{get n(){return t('act.SB')}, btn:'aSB'},
+  BR:{get n(){return t('act.BR')}, btn:'aBR'}, HS:{get n(){return t('act.HS')}, btn:null}
 };
 export const WEAPONS = {
-  fioretto:{label:'Fioretto', conv:true,  ai:'fin', desc:'tronco', col:'#7fb4ff'},
-  spada:   {label:'Spada',    conv:false, ai:'att', desc:'tutto il corpo', col:'#a7e8b0'},
-  sciabola:{label:'Sciabola', conv:true,  ai:'agg', desc:'dalla cintura in su', col:'#ffb37f'}
+  fioretto:{get label(){return t('wpn.fioretto')}, conv:true,  ai:'fin', get desc(){return t('wpn.desc.fioretto')}, col:'#7fb4ff'},
+  spada:   {get label(){return t('wpn.spada')},    conv:false, ai:'att', get desc(){return t('wpn.desc.spada')},    col:'#a7e8b0'},
+  sciabola:{get label(){return t('wpn.sciabola')}, conv:true,  ai:'agg', get desc(){return t('wpn.desc.sciabola')}, col:'#ffb37f'}
 };
 
 /* MATRICE azione×azione — scritta come DATO.

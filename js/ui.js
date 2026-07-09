@@ -10,18 +10,24 @@ import { PERKS, sogliaOf } from './perks.js';
 import { openSchool } from './school.js';
 import { drawFencer, fnt } from './sprites.js';
 import { drawHub, drawPodium } from './scenes.js';
-import { validActs, DIST_LBL, gapToDist } from './combat.js';
+import { validActs, distLbl, gapToDist } from './combat.js';
+import { t } from './i18n/index.js';
 import { readSave, loadGame, saveGame } from './save.js';
 import { music } from './audio.js';
+import { useStream } from './rng.js';
 import { openSparring } from './sparring.js';
 import { playerPal, currentTitle } from './customize.js';
 import { boutMusicName } from './themes.js';
+import { achievementView, sweepSilent, achCount, ACH_TOTAL, ACH_CATS } from './achievements.js';
+import { weeklyObjectives } from './weekly.js';
+import { emit } from './events.js';
 
 export function show(id){
   document.querySelectorAll('.hubOverlay').forEach(o=>o.hidden=true);
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
   document.getElementById(id).classList.add('on');
   G.screen=id;
+  if(!G.bout) useStream('gen');   // fuori dall'assalto (anche dopo un abbandono) si torna allo stream generico
   document.body.dataset.circuit=G.elite?'elite':String(Math.min(G.circuit,2)); // accento colore per circuito
   music(id==='scrBout'?boutMusicName():(G.bout&&id==='scrGloss')?null:id==='scrWin'?'win':'hub');
 }
@@ -41,14 +47,51 @@ export function refreshTitle(){
     const s=readSave(w); if(!s) continue;
     any=true;
     const btn=document.createElement('button');
-    btn.innerHTML='▶ Continua — <b>'+s.name+'</b> · '+WEAPONS[w].label+
-      '<span class="small">'+CIRCUITS[Math.min(s.circuit||0,CIRCUITS.length-1)].nome+' · '+s.wins+'V – '+s.losses+'S · Titoli '+s.titles+'</span>';
-    btn.onclick=()=>{ if(loadGame(w)){ show('scrHub'); refreshHub(); } };
+    btn.innerHTML=t('title.continue',{name:s.name,weapon:WEAPONS[w].label,
+      circuit:CIRCUITS[Math.min(s.circuit||0,CIRCUITS.length-1)].nome,wins:s.wins,losses:s.losses,titles:s.titles});
+    btn.onclick=()=>{ if(loadGame(w)){ sweepSilent(); show('scrHub'); refreshHub(); } };
     list.appendChild(btn);
   }
   list.style.display=any?'flex':'none';
 }
 export function setVerdict(t){ document.getElementById('verdictTxt').textContent=t; }
+
+/* --- toast: notifiche transitorie (trofei, settimanali) --- */
+export function toast(txt){
+  const box=document.getElementById('toastBox'); if(!box) return;
+  const el=document.createElement('div'); el.className='toastItem'; el.innerHTML=txt;
+  box.appendChild(el);
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),400); },3000);
+  while(box.children.length>3) box.firstChild.remove();
+}
+
+/* ============ TROFEI: achievement + obiettivi settimanali ============ */
+export function openTrophies(){
+  sweepSilent();   // marca in silenzio i traguardi già raggiunti (nessun premio retroattivo)
+  const objs=weeklyObjectives();
+  let html='<div class="card"><h3>'+t('trophies.weekly')+'</h3>';
+  for(const o of objs){
+    const p=Math.round(o.progress/o.target*100);
+    html+='<div class="wkobj'+(o.done?' done':'')+'"><div class="small">'+(o.done?'✓ ':'')+o.label+
+      ' <span style="color:var(--dim)">('+o.progress+'/'+o.target+')</span></div>'+
+      '<div class="bar"><i style="width:'+p+'%"></i></div></div>';
+  }
+  html+='<div class="small" style="margin-top:6px;color:var(--dim)">'+t('trophies.weeklyNote')+'</div></div>';
+  // achievement per categoria
+  html+='<div class="small" style="margin:8px 0;color:var(--brass)">'+t('trophies.count',{n:achCount(),tot:ACH_TOTAL})+
+    ' · '+t('trophies.gems',{g:G.meta.gems||0})+'</div>';
+  const rows=achievementView();
+  for(const cat of ACH_CATS){
+    html+='<h3 style="margin-top:8px">'+t('achcat.'+cat)+'</h3>';
+    for(const r of rows.filter(x=>x.cat===cat)){
+      html+='<div class="achrow'+(r.done?' done':'')+'"><span class="achico">'+(r.done||r.tier?r.ico:'🔒')+'</span>'+
+        '<span class="achbody"><b>'+r.name+' '+r.tier+'</b><br><span class="small">'+r.desc+
+        (r.progress&&!r.done?' <span style="color:var(--dim)">('+r.progress.cur+'/'+r.progress.max+')</span>':'')+'</span></span></div>';
+    }
+  }
+  document.getElementById('trophyBody').innerHTML=html;
+  show('scrTrophies');
+}
 
 /* pannello scouting in pedana: abitudini già osservate (dal taccuino, G.archive) */
 export function renderScout(){
@@ -62,7 +105,7 @@ export function renderScout(){
     html+=top.map(([a,n])=>'<span class="small">'+ACT_INFO[a].n+' — '+Math.round(n/tot*100)+'%</span>').join('<br>');
     html+='<br><span class="small" style="color:var(--yellow)">⚡ '+b.arch.debole+'</span>';
   } else {
-    html+='<span class="small">Osservazioni: '+(rec?rec.obs:0)+' / '+BALANCE.ARCHIVE_UNLOCK+' — continua a studiare i suoi tempi.</span>';
+    html+='<span class="small">'+t('scout.obs',{n:rec?rec.obs:0,tot:BALANCE.ARCHIVE_UNLOCK})+'</span>';
   }
   p.innerHTML=html; p.hidden=false;
 }
@@ -70,7 +113,7 @@ export function refreshBoutUI(){
   const b=G.bout; if(!b)return;
   document.getElementById('btnScout').style.display=b.lesson?'none':'';
   const gap=b.pos[1]-b.pos[0], d=gapToDist(gap);
-  document.getElementById('distLbl').textContent='Distanza: '+DIST_LBL[d].toUpperCase()+' ('+d+') · pedana dietro: '+b.pos[0];
+  document.getElementById('distLbl').textContent=t('bout.dist',{d:distLbl(d).toUpperCase(),n:d,pos:b.pos[0]});
   const valid=validActs(0), choosing=b.phase==='choose';
   for(const a of ACTS){ const id=ACT_INFO[a].btn; if(!id)continue;
     const el=document.getElementById(id);
@@ -92,9 +135,9 @@ export function refreshHub(){
   const c=currentCircuit();
   document.getElementById('hubName').textContent=G.name+' · '+WEAPONS[G.weapon].label;
   const honor=currentTitle();
-  document.getElementById('hubSub').textContent=(honor?'«'+honor+'» · ':'')+(G.elite?'CAMPIONE DEL MONDO · ':'')+c.nome+
-    ' · Torneo '+(G.tourn+1)+'/'+c.tornei+' · '+G.wins+'V – '+G.losses+'S · Titoli '+G.titles;
-  document.getElementById('btnTorneoLbl').textContent='Carriera'+(G.elite?' (élite)':'');
+  document.getElementById('hubSub').textContent=t('hub.sub',{honor,elite:G.elite,circuit:c.nome,
+    tourn:G.tourn+1,tot:c.tornei,wins:G.wins,losses:G.losses,titles:G.titles});
+  document.getElementById('btnTorneoLbl').textContent=t(G.elite?'hub.careerElite':'hub.career');
   document.getElementById('hubPts').textContent=G.pts>0?'◆ '+G.pts:'';
   refreshOpts();
   drawHub();
@@ -102,14 +145,14 @@ export function refreshHub(){
 
 /* ============ CARRIERA: mappa a nodi ============ */
 export function openCareer(){
-  document.getElementById('carTitle').textContent='Il cammino di '+G.name;
-  document.getElementById('carSub').textContent=(G.elite?'CAMPIONE DEL MONDO · circuito élite':
-    currentCircuit().nome+' · Torneo '+(G.tourn+1)+'/'+currentCircuit().tornei)+' · Titoli: '+G.titles;
+  document.getElementById('carTitle').textContent=t('career.title',{name:G.name});
+  document.getElementById('carSub').textContent=(G.elite?t('career.subElite'):
+    t('career.sub',{circuit:currentCircuit().nome,tourn:G.tourn+1,tot:currentCircuit().tornei}))+t('career.titles',{n:G.titles});
   const map=document.getElementById('carMap'); map.innerHTML='';
   const nodes=careerNodes().slice().reverse(); // internazionale in alto, regionale in basso
   let lastCircuit=null;
   for(const n of nodes){
-    const label=n.elite?'CIRCUITO ÉLITE':CIRCUITS[n.circuit].nome.toUpperCase();
+    const label=n.elite?t('career.eliteGroup'):CIRCUITS[n.circuit].nome.toUpperCase();
     if(label!==lastCircuit){
       const h=document.createElement('div'); h.className='cgroup'; h.textContent=label;
       map.appendChild(h); lastCircuit=label;
@@ -117,23 +160,21 @@ export function openCareer(){
     const div=document.createElement('div');
     div.className='cnode '+n.state+(n.elite?' elite':'');
     const mark=n.state==='won'?'🥇':n.state==='current'?'▶':'🔒';
-    const title=n.elite?'Torneo élite ∞'+(n.titoliElite?' · titoli élite: '+n.titoliElite:'')
-                       :'Torneo '+(n.tourn+1);
+    const title=n.elite?t('career.nodeElite',{titoliElite:n.titoliElite}):t('career.node',{n:n.tourn+1});
     let info='';
     if(n.state==='locked'){
-      info=n.elite?'Vinci il Circuito Internazionale per salire sul tetto del mondo.'
-                  :n.incontri+' incontri · avversari più forti e meno leggibili.';
+      info=n.elite?t('career.lockedElite'):t('career.locked',{n:n.incontri});
     } else {
-      const names=n.pool.map(id=>archUnlocked(id)?ARCH[id].nome:'??? ('+WEAPONS[ARCH[id].arma].label+')');
+      const names=n.pool.map(id=>archUnlocked(id)?ARCH[id].nome:t('career.unknownOpp',{weapon:WEAPONS[ARCH[id].arma].label}));
       info=names.join(' · ');
     }
     const tags=[];
-    if(n.state!=='won'&&n.finale10) tags.push('finale a 10 stoccate');
-    if(n.rival&&!n.elite) tags.push('RIVALE in finale');
-    if(n.rival&&n.elite) tags.push('RIVALE in semifinale');
-    if(n.elite&&n.state!=='locked') tags.push('in finale: IL CAMPIONE');
+    if(n.state!=='won'&&n.finale10) tags.push(t('career.tagFinale10'));
+    if(n.rival&&!n.elite) tags.push(t('career.tagRivalFinal'));
+    if(n.rival&&n.elite) tags.push(t('career.tagRivalSemi'));
+    if(n.elite&&n.state!=='locked') tags.push(t('career.tagChampion'));
     div.innerHTML='<span class="cmark">'+mark+'</span><span class="cbody"><b>'+title+'</b>'+
-      (n.state==='current'?' <span class="small" style="color:var(--brass)">— tocca per il tabellone</span>':'')+
+      (n.state==='current'?' <span class="small" style="color:var(--brass)">'+t('career.tapHint')+'</span>':'')+
       '<br><span class="small">'+info+'</span>'+
       (tags.length?'<br><span class="small ctag">'+tags.join(' · ')+'</span>':'')+'</span>';
     if(n.state==='current') div.onclick=()=>openBracket();
@@ -148,28 +189,28 @@ export function openCareer(){
 export function openBracket(){
   if(!G.bracket||G.bracket.round>=G.bracket.opps.length) newBracket();
   const br=G.bracket, c=currentCircuit(), tot=br.opps.length;
-  document.getElementById('brkEyebrow').textContent=G.elite?'Circuito élite':c.nome;
-  document.getElementById('brkTitle').textContent='Torneo '+(G.tourn+1)+' di '+c.tornei+(G.elite?' · élite':'');
+  document.getElementById('brkEyebrow').textContent=G.elite?t('brk.eyebrowElite'):c.nome;
+  document.getElementById('brkTitle').textContent=t('brk.title',{n:G.tourn+1,tot:c.tornei,elite:G.elite});
   const list=document.getElementById('brkList'); list.innerHTML='';
   br.opps.forEach((o,i)=>{
     const div=document.createElement('div');
     div.className='match'+(i===br.round?' next':i<br.round?' won':'');
-    div.innerHTML='<span>'+roundName(i,tot)+(o.rival?' · <b style="color:var(--yellow)">RIVALE</b>':'')+(o.arch==='cam'?' · <b style="color:var(--brass)">IL CAMPIONE</b>':'')+(o.touches?' · '+o.touches+' stoccate':'')+
+    div.innerHTML='<span>'+roundName(i,tot)+(o.rival?' · <b style="color:var(--yellow)">'+t('brk.rival')+'</b>':'')+(o.arch==='cam'?' · <b style="color:var(--brass)">'+t('brk.champion')+'</b>':'')+(o.touches?' · '+t('brk.touches',{n:o.touches}):'')+
       '<br><b style="color:var(--white)">'+G.name+'</b> vs <b>'+o.nome+'</b><br><span class="small">'+ARCH[o.arch].nome+' · '+WEAPONS[ARCH[o.arch].arma].label+'</span></span>'+
       '<span class="res">'+(i<br.round?br.results[i]+' ✓':i===br.round?'▶':'')+'</span>';
     list.appendChild(div);
   });
-  document.getElementById('btnFight').textContent=br.round===tot-1?'In pedana! (Finale)':'In pedana!';
+  document.getElementById('btnFight').textContent=t(br.round===tot-1?'brk.fightFinal':'brk.fight');
   show('scrBracket');
 }
 
 /* ============ RIEPILOGO FINE ASSALTO ============ */
 export function openSummary(sum){
   const an=a=>ACT_INFO[a].n;
-  document.getElementById('sumTitle').textContent=(sum.won?'Vittoria ':'Sconfitta ')+sum.score.join('–');
-  document.getElementById('sumSub').textContent='contro '+sum.opp.nome+' · '+ARCH[sum.opp.arch].nome+
-    (sum.spar?' · sparring — nessun effetto sulla carriera'+(sum.sparReward?' · premio prima vittoria: +1 ◆':'')
-             :(sum.won?' · +'+BALANCE.LEVELUP_PTS+' punti allenamento ◆':''));
+  document.getElementById('sumTitle').textContent=t(sum.won?'sum.won':'sum.lost')+sum.score.join('–');
+  document.getElementById('sumSub').textContent=t('sum.vs',{name:sum.opp.nome,arch:ARCH[sum.opp.arch].nome})+
+    (sum.spar?' '+t('sum.sparTag')+(sum.sparReward?t('sum.sparReward'):'')
+             :(sum.won?t('sum.ptsTag',{n:BALANCE.LEVELUP_PTS}):''));
   const used={}, made={}, taken={}; let hes=0;
   for(const r of sum.log){
     used[r.aL]=(used[r.aL]||0)+1;
@@ -180,50 +221,87 @@ export function openSummary(sum){
   const bar=(o,tot,col)=>Object.entries(o).sort((x,y)=>y[1]-x[1]).slice(0,3).map(([a,n])=>
     '<div class="small">'+an(a)+' — '+n+'</div><div class="bar"><i style="width:'+Math.round(n/tot*100)+'%'+(col?';background:'+col:'')+'"></i></div>').join('');
   const tempi=sum.log.length||1;
-  let html='<h3>Le tue azioni ('+tempi+' tempi)</h3>'+bar(used,tempi);
-  if(Object.keys(made).length) html+='<h3 style="margin-top:8px">Stoccate messe</h3>'+bar(made,Math.max(...Object.values(made)));
-  if(Object.keys(taken).length) html+='<h3 style="margin-top:8px">Stoccate subite (sue azioni)</h3>'+bar(taken,Math.max(...Object.values(taken)),'var(--danger)');
+  let html='<h3>'+t('sum.yourActions',{n:tempi})+'</h3>'+bar(used,tempi);
+  if(Object.keys(made).length) html+='<h3 style="margin-top:8px">'+t('sum.touchesMade')+'</h3>'+bar(made,Math.max(...Object.values(made)));
+  if(Object.keys(taken).length) html+='<h3 style="margin-top:8px">'+t('sum.touchesTaken')+'</h3>'+bar(taken,Math.max(...Object.values(taken)),'var(--danger)');
   document.getElementById('sumBody').innerHTML=html;
   // il commento del maestro
   let mtxt;
   const worst=Object.entries(taken).sort((x,y)=>y[1]-x[1])[0];
-  if(hes>=2) mtxt='«Hai esitato '+hes+' volte: in pedana chi non decide ha già deciso di perdere.»';
-  else if(!sum.won&&worst) mtxt='«Ti ha toccato '+worst[1]+' volte di '+an(worst[0])+': la risposta la conosci, ripassala in sala.»';
-  else if(sum.won&&sum.score[1]===0) mtxt='«Assalto perfetto. Non montarti la testa.»';
-  else if(sum.won) mtxt='«Buon lavoro. Ogni stoccata subita è una lezione gratis: rileggile.»';
-  else mtxt='«Si perde con l’avversario, mai con la scherma. In guardia di nuovo.»';
-  document.getElementById('sumMaestro').innerHTML='<span class="small"><b style="color:var(--brass)">IL MAESTRO</b> — '+mtxt+'</span>';
+  if(hes>=2) mtxt=t('sum.mHesitate',{n:hes});
+  else if(!sum.won&&worst) mtxt=t('sum.mWorst',{n:worst[1],act:an(worst[0])});
+  else if(sum.won&&sum.score[1]===0) mtxt=t('sum.mPerfect');
+  else if(sum.won) mtxt=t('sum.mWon');
+  else mtxt=t('sum.mLost');
+  document.getElementById('sumMaestro').innerHTML='<span class="small"><b style="color:var(--brass)">'+t('sum.maestro')+'</b> — '+mtxt+'</span>';
   document.getElementById('btnSumGo').onclick=()=>{
     if(sum.spar){ openSparring(); return; }
     if(sum.won) openSchool({tournamentWon:sum.tournamentWon});
     else { show('scrHub'); refreshHub();
-      document.getElementById('hubSub').textContent=(sum.opp.rival?'«Te l’avevo detto.» — '+sum.opp.nome+' · ':'')+
-        'Torneo perso '+sum.score.join('–')+'. Il maestro ti aspetta per ripartire.'; }
+      document.getElementById('hubSub').textContent=t('hub.lostSub',{rival:sum.opp.rival?sum.opp.nome:null,score:sum.score.join('–')}); }
   };
+  /* analisi del coach (1◆): il modello IA racconta le TUE abitudini */
+  const coachBtn=document.getElementById('btnCoach'), coachBox=document.getElementById('sumCoach');
+  coachBox.hidden=true; coachBox.innerHTML='';
+  const cl=coachLines();
+  coachBtn.hidden=!cl;
+  if(cl){
+    coachBtn.textContent=t('coach.btn',{n:BALANCE.ECON.COACH_COST});
+    coachBtn.disabled=G.pts<BALANCE.ECON.COACH_COST;
+    coachBtn.onclick=()=>{
+      if(G.pts<BALANCE.ECON.COACH_COST) return;
+      G.pts-=BALANCE.ECON.COACH_COST;
+      emit('pts:spent',{n:BALANCE.ECON.COACH_COST,src:'coach'}); saveGame();
+      coachBox.innerHTML='<span class="small"><b style="color:var(--brass)">'+t('coach.title')+'</b><br>'+cl.map(l=>'· '+l).join('<br>')+'</span>';
+      coachBox.hidden=false; coachBtn.hidden=true;
+    };
+  }
   show('scrSummary');
 }
 
+/* le tue abitudini lette dal profilo (F3): righe per l'analisi del coach */
+function coachLines(){
+  const P=G.profile; if(!P||P.n<8) return null;
+  const agg={}; let tot=0, bestCtx=null, bestN=0;
+  for(const ctx in P.trans){
+    let s=0;
+    for(const a in P.trans[ctx]){ const v=P.trans[ctx][a]; agg[a]=(agg[a]||0)+v; s+=v; tot+=v; }
+    if(s>bestN){ bestN=s; bestCtx=ctx; }
+  }
+  if(tot<8) return null;
+  const lines=[];
+  const top=Object.entries(agg).sort((x,y)=>y[1]-x[1])[0];
+  lines.push(t('coach.top',{act:ACT_INFO[top[0]].n,p:Math.round(top[1]/tot*100)}));
+  if(bestCtx){
+    const c=P.trans[bestCtx], s=Object.values(c).reduce((a,b)=>a+b,0);
+    const ta=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];
+    if(s>=4&&ta[1]/s>=0.45) lines.push(t('coach.ctx',{dist:distLbl(+bestCtx.split('|')[0]),act:ACT_INFO[ta[0]].n,p:Math.round(ta[1]/s*100)}));
+  }
+  lines.push(t(top[1]/tot>=0.4?'coach.warn':'coach.good'));
+  return lines;
+}
+
 /* ============ SCUOLA DI SCHERMA → js/school.js (Fase 2) ============ */
-export const STAT_NAMES={vel:'Velocità',tec:'Tecnica',rif:'Riflessi',con:'Concentrazione'};
-export const STAT_DESC={vel:'iniziativa e frecciata',tec:'bersaglio e finte',rif:'parate e controtempo',con:'resisti alla pressione'};
+export const STAT_NAMES={get vel(){return t('stat.vel')},get tec(){return t('stat.tec')},get rif(){return t('stat.rif')},get con(){return t('stat.con')}};
+export const STAT_DESC={get vel(){return t('stat.desc.vel')},get tec(){return t('stat.desc.tec')},get rif(){return t('stat.desc.rif')},get con(){return t('stat.desc.con')}};
 
 export function openVictory(kind){
   const title=document.getElementById('winTitle'), sub=document.getElementById('winSub'),
         next=document.getElementById('btnNextTier');
   if(kind==='mondo'){
-    title.textContent='CAMPIONE DEL MONDO';
-    sub.textContent=G.name+' domina la finale internazionale di '+WEAPONS[G.weapon].label+' e sale sul tetto del mondo. Da qui in poi: circuito élite, e in ogni finale ti aspetta IL CAMPIONE.';
-    next.textContent='Continua → Circuito élite';
+    title.textContent=t('win.world');
+    sub.textContent=t('win.worldSub',{name:G.name,weapon:WEAPONS[G.weapon].label});
+    next.textContent=t('win.worldNext');
   } else if(kind==='circuito'){
     const done=CIRCUITS[G.circuit-1];
-    title.textContent='CAMPIONE '+(G.circuit-1===0?'REGIONALE':'NAZIONALE');
-    sub.textContent=G.name+' vince il '+done.nome+' di '+WEAPONS[G.weapon].label+'. Si sale di livello: '+currentCircuit().nome+'. Le IA leggono di più e mascherano i tell.';
-    next.textContent='Continua → '+currentCircuit().nome;
+    title.textContent=t(G.circuit-1===0?'win.circReg':'win.circNaz');
+    sub.textContent=t('win.circSub',{name:G.name,done:done.nome,weapon:WEAPONS[G.weapon].label,next:currentCircuit().nome});
+    next.textContent=t('win.circNext',{next:currentCircuit().nome});
   } else {
-    title.textContent='TORNEO VINTO';
-    sub.textContent=G.elite? G.name+' regna sul circuito élite: titolo n° '+G.titles+'.'
-      : G.name+' conquista il torneo. Manca ancora un torneo per chiudere il '+currentCircuit().nome+'.';
-    next.textContent='Continua → Carriera';
+    title.textContent=t('win.tourn');
+    sub.textContent=G.elite? t('win.tournSubElite',{name:G.name,titles:G.titles})
+      : t('win.tournSub',{name:G.name,circuit:currentCircuit().nome});
+    next.textContent=t('win.tournNext');
   }
   drawPodium(); show('scrWin');
 }
@@ -245,12 +323,12 @@ export function openArchive(){
       for(const[act,n]of top){ const p=Math.round(n/tot*100);
         bars+='<div class="small">'+ACT_INFO[act].n+' — '+p+'%</div><div class="bar"><i style="width:'+p+'%"></i></div>'; }
       info.innerHTML='<h3>'+a.nome+'</h3><div class="small">'+a.stile+'</div><div style="height:6px"></div>'+bars+
-        '<div class="small" style="color:var(--yellow)">⚡ Debolezza: '+a.debole+'</div>'+
-        '<div class="small">Tell evidenziato in giallo durante gli assalti.</div>';
+        '<div class="small" style="color:var(--yellow)">'+t('archv.weakness',{txt:a.debole})+'</div>'+
+        '<div class="small">'+t('archv.tellNote')+'</div>';
     } else {
-      info.innerHTML='<h3>???</h3><div class="small">'+WEAPONS[a.arma].label+' · osservazioni: '+rec.obs+' / '+BALANCE.ARCHIVE_UNLOCK+'</div>'+
+      info.innerHTML='<h3>???</h3><div class="small">'+t('archv.obs',{weapon:WEAPONS[a.arma].label,n:rec.obs,tot:BALANCE.ARCHIVE_UNLOCK})+'</div>'+
         '<div class="bar"><i style="width:'+Math.min(100,rec.obs/BALANCE.ARCHIVE_UNLOCK*100)+'%"></i></div>'+
-        '<div class="small">Tira altri tempi contro di lui per compilare la scheda.</div>';
+        '<div class="small">'+t('archv.keepObserving')+'</div>';
     }
     card.appendChild(mini); card.appendChild(info); list.appendChild(card);
   }
@@ -266,23 +344,22 @@ export function openStats(){
   c.fillStyle='#403222'; c.fillRect(0,104,480,16);
   c.save(); c.scale(2,2); drawFencer(c,42,52,1,playerPal(),'salute',0); c.restore();
   for(let i=0;i<Math.min(8,G.titles);i++){ c.fillStyle='#d9a441'; c.fillRect(210+i*30,68,12,22); c.fillStyle='#8f6e2e'; c.fillRect(207+i*30,88,18,4); }
-  if(!G.titles){ c.fillStyle='#565a78'; c.font=fnt(12); c.fillText('(bacheca vuota)',220,84); }
+  if(!G.titles){ c.fillStyle='#565a78'; c.font=fnt(12); c.fillText(t('prof.shelfEmpty'),220,84); }
   let html='';
   for(const k of ['vel','tec','rif','con']){
     let pips=''; for(let i=0;i<Math.min(12,G.stats[k]);i++)pips+='<span class="pip on"></span>';
     html+='<div class="statrow"><span class="sname">'+STAT_NAMES[k]+'</span><span class="sval">'+G.stats[k]+'</span><span class="pips">'+pips+'</span></div>';
   }
   const perkList=Object.keys(G.perks).map(id=>PERKS[id]?PERKS[id].nome:null).filter(Boolean);
-  html+='<div class="small" style="margin-top:8px">Perk attivi: '+(perkList.length?perkList.join(' · '):'nessuno — passa da Abilità')+'</div>';
-  html+='<div class="small" style="margin-top:4px">Bersaglio valido ('+WEAPONS[G.weapon].label+'): '+WEAPONS[G.weapon].desc+
-    (WEAPONS[G.weapon].conv?' · convenzione attiva: nelle doppie decide la priorità.':' · niente convenzione: il colpo doppio vale per entrambi.')+
-    '</div><div class="small">Record: '+G.wins+'V – '+G.losses+'S · Titoli: '+G.titles+' · ◆ '+G.pts+'</div>';
-  html+='<div class="small">Serie migliore: '+G.bestStreak+' vittorie · Riflessi: '+G.trainBest+'/10 · Avversari battuti: '+
-    Object.keys(G.defeated).length+'/'+Object.keys(ARCH).length+'</div>';
+  html+='<div class="small" style="margin-top:8px">'+t('prof.perks',{list:perkList.length?perkList.join(' · '):null})+'</div>';
+  html+='<div class="small" style="margin-top:4px">'+t('prof.target',{weapon:WEAPONS[G.weapon].label,desc:WEAPONS[G.weapon].desc})+
+    t(WEAPONS[G.weapon].conv?'prof.conv':'prof.noConv')+
+    '</div><div class="small">'+t('prof.record',{w:G.wins,l:G.losses,t:G.titles,pts:G.pts})+'</div>';
+  html+='<div class="small">'+t('prof.records2',{streak:G.bestStreak,train:G.trainBest,beaten:Object.keys(G.defeated).length,tot:Object.keys(ARCH).length})+'</div>';
   if(G.palmares.length){
-    html+='<h3 style="margin-top:8px">Palmarès</h3>';
+    html+='<h3 style="margin-top:8px">'+t('prof.palmares')+'</h3>';
     for(const p of G.palmares.slice().reverse())
-      html+='<div class="small">🏆 '+(p.elite?'Circuito élite':CIRCUITS[p.c].nome)+' · finale vs '+p.vs+' ('+p.score+')</div>';
+      html+='<div class="small">'+t('prof.palmaresLine',{where:p.elite?t('prof.eliteCircuit'):CIRCUITS[p.c].nome,vs:p.vs,score:p.score})+'</div>';
   }
   document.getElementById('stBody').innerHTML=html;
   show('scrStats');

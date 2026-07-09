@@ -10,43 +10,51 @@ import { drawFencer, fnt } from './sprites.js';
 import { show } from './ui.js';
 import { saveGame } from './save.js';
 import { sfx } from './audio.js';
+import { t } from './i18n/index.js';
 
 const nSparWins=()=>Object.keys(G.sparRewarded).length;
 
+/* nome via getter da cust.<id>; reqTxt via getter da chiave requisito */
+const unl=(id,tipo,val,req,reqKey)=>({ id, tipo, val, req,
+  get nome(){return t('cust.'+id)}, get reqTxt(){return reqKey?t(reqKey):undefined} });
 export const UNLOCKS=[
   /* divisa */
-  {id:'suit_classica', tipo:'suit',  val:null,      nome:'Divisa classica',  req:()=>true},
-  {id:'suit_blu',      tipo:'suit',  val:'#3f4f9e', nome:'Divisa blu di sala',req:()=>G.titles>=1, reqTxt:'vinci 1 titolo'},
-  {id:'suit_notte',    tipo:'suit',  val:'#2f2f3a', nome:'Divisa notturna',  req:()=>G.titles>=2, reqTxt:'vinci 2 titoli'},
-  {id:'suit_cremisi',  tipo:'suit',  val:'#a03a35', nome:'Divisa cremisi',   req:()=>G.titles>=4, reqTxt:'vinci 4 titoli'},
-  {id:'suit_oro',      tipo:'suit',  val:'#caa53a', nome:'Divisa dorata',    req:()=>G.elite,     reqTxt:'diventa Campione del Mondo'},
+  unl('suit_classica','suit',null,()=>true),
+  unl('suit_blu','suit','#3f4f9e',()=>G.titles>=1,'cust.req.title1'),
+  unl('suit_notte','suit','#2f2f3a',()=>G.titles>=2,'cust.req.title2'),
+  unl('suit_cremisi','suit','#a03a35',()=>G.titles>=4,'cust.req.title4'),
+  unl('suit_oro','suit','#caa53a',()=>G.elite,'cust.req.elite'),
   /* maschera */
-  {id:'mask_classica', tipo:'mask',  val:null,      nome:'Maschera classica',req:()=>true},
-  {id:'mask_nera',     tipo:'mask',  val:'#3a3a44', nome:'Maschera nera',    req:()=>G.titles>=1, reqTxt:'vinci 1 titolo'},
-  {id:'mask_argento',  tipo:'mask',  val:'#c8ccd8', nome:'Maschera argentata',req:()=>G.titles>=3,reqTxt:'vinci 3 titoli'},
-  {id:'mask_oro',      tipo:'mask',  val:'#caa53a', nome:'Maschera dorata',  req:()=>G.elite,     reqTxt:'diventa Campione del Mondo'},
+  unl('mask_classica','mask',null,()=>true),
+  unl('mask_nera','mask','#3a3a44',()=>G.titles>=1,'cust.req.title1'),
+  unl('mask_argento','mask','#c8ccd8',()=>G.titles>=3,'cust.req.title3'),
+  unl('mask_oro','mask','#caa53a',()=>G.elite,'cust.req.elite'),
   /* lama */
-  {id:'lama_acciaio',  tipo:'blade', val:null,      nome:'Lama d’acciaio',   req:()=>true},
-  {id:'lama_brunita',  tipo:'blade', val:'#8fa2c8', nome:'Lama brunita',     req:()=>G.trainBest>=8, reqTxt:'record riflessi 8+'},
-  {id:'lama_campione', tipo:'blade', val:'#ffd84d', nome:'Lama del campione',req:()=>!!G.defeated.cam, reqTxt:'batti Il Campione'},
+  unl('lama_acciaio','blade',null,()=>true),
+  unl('lama_brunita','blade','#8fa2c8',()=>G.trainBest>=8,'cust.req.train8'),
+  unl('lama_campione','blade','#ffd84d',()=>!!G.defeated.cam,'cust.req.beatCam'),
   /* guanto */
-  {id:'guanto_cuoio',  tipo:'glove', val:null,      nome:'Guanto di cuoio',  req:()=>true},
-  {id:'guanto_bianco', tipo:'glove', val:'#e8e4d8', nome:'Guanto bianco',    req:()=>G.titles>=2, reqTxt:'vinci 2 titoli'},
-  {id:'guanto_nero',   tipo:'glove', val:'#2a2a33', nome:'Guanto nero',      req:()=>nSparWins()>=4, reqTxt:'prima vittoria in sparring su 4 avversari'},
+  unl('guanto_cuoio','glove',null,()=>true),
+  unl('guanto_bianco','glove','#e8e4d8',()=>G.titles>=2,'cust.req.title2'),
+  unl('guanto_nero','glove','#2a2a33',()=>nSparWins()>=4,'cust.req.spar4'),
   /* decorazione */
-  {id:'deco_niente',   tipo:'deco',  val:null,      nome:'Nessuna banda',    req:()=>true},
-  {id:'deco_banda',    tipo:'deco',  val:'stripe',  nome:'Banda d’onore',    req:()=>G.titles>=3, reqTxt:'vinci 3 titoli'}
+  unl('deco_niente','deco',null,()=>true),
+  unl('deco_banda','deco','stripe',()=>G.titles>=3,'cust.req.title3')
 ];
+const ttl=(id,req,reqKey)=>({ id, req,
+  get txt(){return id?t('cust.'+id):null},
+  get nome(){return t(id?'cust.'+id:'cust.t_none')},
+  get reqTxt(){return reqKey?t(reqKey):undefined} });
 export const TITLES=[
-  {id:null,      txt:null,                    nome:'Nessun titolo',      req:()=>true},
-  {id:'t_reg',   txt:'Campione Regionale',    nome:'Campione Regionale', req:()=>G.circuit>=1||G.elite, reqTxt:'vinci il Circuito Regionale'},
-  {id:'t_naz',   txt:'Campione Nazionale',    nome:'Campione Nazionale', req:()=>G.circuit>=2||G.elite, reqTxt:'vinci il Circuito Nazionale'},
-  {id:'t_mondo', txt:'Campione del Mondo',    nome:'Campione del Mondo', req:()=>G.elite,               reqTxt:'sali sul tetto del mondo'},
-  {id:'t_spar',  txt:'Anima della Sala',      nome:'Anima della Sala',   req:()=>nSparWins()>=4,        reqTxt:'prima vittoria in sparring su 4 avversari'},
-  {id:'t_serie', txt:'L’Imbattuto',           nome:'L’Imbattuto',        req:()=>G.bestStreak>=8,       reqTxt:'8 vittorie di fila in carriera'}
+  ttl(null,()=>true),
+  ttl('t_reg',()=>G.circuit>=1||G.elite,'cust.req.circReg'),
+  ttl('t_naz',()=>G.circuit>=2||G.elite,'cust.req.circNaz'),
+  ttl('t_mondo',()=>G.elite,'cust.req.world'),
+  ttl('t_spar',()=>nSparWins()>=4,'cust.req.spar4'),
+  ttl('t_serie',()=>G.bestStreak>=8,'cust.req.streak8')
 ];
 
-const TIPI=[ {k:'suit',lbl:'Divisa'}, {k:'mask',lbl:'Maschera'}, {k:'blade',lbl:'Lama'}, {k:'glove',lbl:'Guanto'}, {k:'deco',lbl:'Decorazione'} ];
+const TIPI=[ {k:'suit'}, {k:'mask'}, {k:'blade'}, {k:'glove'}, {k:'deco'} ];
 const DEFAULTS={suit:'#e8e4d8', mask:'#d8d4c4', blade:'#e8e8f2', glove:'#caa45a'};
 
 /* palette del giocatore: i default replicano i letterali storici di scenes.js */
@@ -81,7 +89,7 @@ export function openCustomize(){
   const body=document.getElementById('cusBody'); body.innerHTML='';
   for(const tp of TIPI){
     const card=document.createElement('div'); card.className='card';
-    card.innerHTML='<h3>'+tp.lbl+'</h3>';
+    card.innerHTML='<h3>'+t('cust.tipo.'+tp.k)+'</h3>';
     const row=document.createElement('div'); row.className='swrow';
     const lockedTxt=[];
     for(const u of UNLOCKS.filter(u=>u.tipo===tp.k)){
@@ -101,16 +109,16 @@ export function openCustomize(){
   }
   /* titoli onorifici */
   const card=document.createElement('div'); card.className='card';
-  card.innerHTML='<h3>Titolo onorifico</h3>';
-  for(const t of TITLES){
-    const open=t.req(), sel=G.appearance.title===t.id;
+  card.innerHTML='<h3>'+t('cust.honorHead')+'</h3>';
+  for(const tt of TITLES){
+    const open=tt.req(), sel=G.appearance.title===tt.id;
     const b=document.createElement('button');
-    b.textContent=(sel?'✓ ':'')+t.nome+(open?'':' 🔒');
+    b.textContent=(sel?'✓ ':'')+tt.nome+(open?'':' 🔒');
     b.disabled=!open; b.style.marginTop='4px';
-    if(!open) b.title=t.reqTxt;
-    else b.onclick=()=>{ G.appearance.title=t.id; saveGame(); sfx.tick(); openCustomize(); };
+    if(!open) b.title=tt.reqTxt;
+    else b.onclick=()=>{ G.appearance.title=tt.id; saveGame(); sfx.tick(); openCustomize(); };
     card.appendChild(b);
-    if(!open){ const s=document.createElement('div'); s.className='small'; s.textContent='— '+t.reqTxt; card.appendChild(s); }
+    if(!open){ const s=document.createElement('div'); s.className='small'; s.textContent='— '+tt.reqTxt; card.appendChild(s); }
   }
   body.appendChild(card);
   show('scrCustom');

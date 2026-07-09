@@ -74,11 +74,12 @@ button.ghost{background:transparent;box-shadow:none}
   box-shadow:inset 2px 2px 0 var(--bevel-hi),inset -2px -2px 0 var(--bevel-lo)}
 .card h3{color:var(--brass);font-size:16px;margin-bottom:4px;text-transform:uppercase}
 .small{font-size:13px;color:var(--dim);font-weight:400;letter-spacing:.03em}
-input[type=text]{
+input[type=text],textarea{
   font:inherit;background:var(--panel2);color:var(--ink);
   border:3px solid var(--line);border-radius:6px;padding:10px;width:100%;
   box-shadow:inset 2px 2px 0 var(--bevel-lo),inset -1px -1px 0 var(--bevel-hi);
 }
+textarea{font-size:12px;resize:none;word-break:break-all}
 /* --- selezione arma --- */
 .wpick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .wpick button{display:flex;flex-direction:column;gap:4px;align-items:center;padding:10px 4px;min-height:96px}
@@ -139,6 +140,20 @@ footer{font-size:12px;color:var(--dim);font-weight:400;text-align:center;padding
 }
 .flash{animation:fl .45s steps(2) infinite}
 @keyframes fl{50%{opacity:.25}}
+/* --- trofei: obiettivi settimanali e achievement --- */
+.wkobj{margin:6px 0}
+.wkobj.done .small{color:var(--brass)}
+.achrow{display:flex;gap:8px;align-items:center;padding:6px 8px;border:2px solid var(--line);border-radius:4px;margin:5px 0;background:var(--panel2);opacity:.55}
+.achrow.done{opacity:1;border-color:var(--brass)}
+.achico{font-size:24px;line-height:1;flex:none;width:30px;text-align:center}
+.achbody{flex:1}
+/* --- toast: notifiche transitorie --- */
+#toastBox{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;padding:0 12px}
+.toastItem{background:var(--panel);border:3px solid var(--brass);border-radius:6px;padding:8px 14px;font-size:13px;max-width:420px;
+  box-shadow:0 4px 0 var(--bevel-lo);animation:toastin .3s steps(3)}
+.toastItem.out{animation:toastout .4s steps(3) forwards}
+@keyframes toastin{from{transform:translateY(24px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes toastout{to{transform:translateY(-8px);opacity:0}}
 /* --- modale conferma --- */
 #modalWrap{position:fixed;inset:0;background:rgba(10,11,24,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
 #modalWrap[hidden]{display:none}

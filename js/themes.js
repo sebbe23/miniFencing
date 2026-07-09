@@ -7,6 +7,7 @@
 import { G } from './state.js';
 import { CIRCUITS } from './career.js';
 import { px, fnt, shade, h2 } from './sprites.js';
+import { t } from './i18n/index.js';
 
 export function boutThemeId(){
   const b=G.bout;
@@ -89,7 +90,7 @@ export function drawBoutBG(c,themeId,finale,now){
     const off=((now/300)|0)%4;                                          // scanline che scorrono
     px(c,192,114+off*7,96,1,'#0e1430'); px(c,192,117+off*7,96,1,'#0e1430');
     c.fillStyle='#7fb4ff'; c.font=fnt(13); c.textAlign='center';
-    c.fillText(finale?'★ FINALE ★':'GRAND PRIX',240,131);
+    c.fillText(t(finale?'bout.jumboFinale':'bout.jumboGP'),240,131);
     px(c,0,150,480,4,'#05060d');
     vignette(c,1.2);
   }
