@@ -6,10 +6,12 @@ import { BALANCE, clamp } from './balance.js';
 import { G } from './state.js';
 import { advanceCareer } from './career.js';
 import { PERKS, BRANCHES, THRESHOLDS, hasPerk, canBuy, buyPerk, buyStat,
+         statCost, respecStats, respecRefund,
          bonus, pressDealtMul, breatheAmount, breatheCount, furiaPrio, tellAlways } from './perks.js';
-import { show, refreshHub, openBracket, openVictory, STAT_NAMES, STAT_DESC } from './ui.js';
+import { show, refreshHub, openBracket, openVictory, askConfirm, STAT_NAMES, STAT_DESC } from './ui.js';
 import { saveGame } from './save.js';
 import { sfx } from './audio.js';
+import { t } from './i18n/index.js';
 
 let selPerk=null;   // perk selezionato nel pannello dettaglio (per sessione di schermata)
 
@@ -22,8 +24,8 @@ function schBanner(txt){
 
 /* ---------- anteprima numerica ----------
    Avversario di riferimento «alla pari»: rispecchia oppStats (ai.js)
-   con diff = tier*1.2 (la finale del circuito attuale) e senza bias. */
-function refRif(){ return Math.round(3 + G.tier*1.2*0.9); }
+   con diff = tier*TIER_DIFF (la finale del circuito attuale) e senza bias. */
+function refRif(){ return Math.round(3 + G.tier*BALANCE.TIER_DIFF*0.9); }
 const pct=x=>Math.round(clamp(x,0.02,0.98)*100)+'%';
 /* probabilità delle celle contese lato giocatore: stesse formule di combat.js (contested) */
 function probs(){
@@ -41,17 +43,17 @@ function probs(){
 function perkLines(pid){
   const p=probs();
   switch(pid){
-    case 'A1':{ const l=[{lbl:'Finta che inganna la parata',val:pct(p.finta)}];
-      if(G.weapon==='sciabola') l.push({lbl:'Frecciata a segno',val:pct(p.fleche)});
+    case 'A1':{ const l=[{lbl:t('sch.line.finta'),val:pct(p.finta)}];
+      if(G.weapon==='sciabola') l.push({lbl:t('sch.line.fleche'),val:pct(p.fleche)});
       return l; }
-    case 'A2': return [{lbl:'Pressione inflitta quando segni',val:'×'+pressDealtMul(0).toFixed(2)}];
-    case 'A3': return [{lbl:'Doppia senza priorità',val:furiaPrio()?'punto a te':'nessun punto'}];
-    case 'D1': return [{lbl:'Parata che ferma l’attacco',val:pct(p.parata)}];
-    case 'D2': return [{lbl:'Ferro che cattura la finta',val:pct(p.ferro)}];
-    case 'D3': return [{lbl:'Fuga da scoperto',val:pct(p.fuga)},{lbl:'Parata da scoperto',val:pct(p.parEsp)}];
-    case 'M1': return [{lbl:'Recupero col respiro',val:String(-breatheAmount(0))}];
-    case 'M2': return [{lbl:'Respiri per assalto',val:String(breatheCount(0))}];
-    case 'M3': return [{lbl:'Tell sotto pressione alta',val:tellAlways()?'visibili':'nascosti'}];
+    case 'A2': return [{lbl:t('sch.line.press'),val:'×'+pressDealtMul(0).toFixed(2)}];
+    case 'A3': return [{lbl:t('sch.line.furia'),val:t(furiaPrio()?'sch.line.furiaOn':'sch.line.furiaOff')}];
+    case 'D1': return [{lbl:t('sch.line.parata'),val:pct(p.parata)}];
+    case 'D2': return [{lbl:t('sch.line.ferro'),val:pct(p.ferro)}];
+    case 'D3': return [{lbl:t('sch.line.fuga'),val:pct(p.fuga)},{lbl:t('sch.line.parEsp'),val:pct(p.parEsp)}];
+    case 'M1': return [{lbl:t('sch.line.breathe'),val:String(-breatheAmount(0))}];
+    case 'M2': return [{lbl:t('sch.line.breaths'),val:String(breatheCount(0))}];
+    case 'M3': return [{lbl:t('sch.line.tell'),val:t(tellAlways()?'sch.line.tellOn':'sch.line.tellOff')}];
   }
   return [];
 }
@@ -71,14 +73,14 @@ export function openSchool(afterWin){
   show('scrSchool');
 }
 export function renderSchool(afterWin,fx){
-  document.getElementById('schTitle').textContent=afterWin?(afterWin.tournamentWon?'Finale vinta!':'Assalto vinto!'):'Allenati e cresci';
+  document.getElementById('schTitle').textContent=afterWin?t(afterWin.tournamentWon?'sch.titleFinal':'sch.titleWin'):t('sch.titleDefault');
   document.getElementById('schPts').textContent=G.pts;
   /* --- statistiche con pips e soglie --- */
   const rows=document.getElementById('schStats'); rows.innerHTML='';
   for(const k of ['vel','tec','rif','con']){
     const r=document.createElement('div'); r.className='statrow';
     let pips='';
-    for(let i=1;i<=12;i++){
+    for(let i=1;i<=BALANCE.ECON.STAT_CAP;i++){
       const on=i<=G.stats[k], thr=(THRESHOLDS[k]||[]).some(t=>t.at===i);
       const pop=fx&&fx.stat===k&&i===G.stats[k];
       pips+='<span class="pip'+(on?' on':'')+(thr?' thr':'')+(pop?' pop':'')+'"></span>';
@@ -88,18 +90,33 @@ export function renderSchool(afterWin,fx){
       return '<span class="'+(on?'thrOn':'thrOff')+'">'+t.at+' «'+t.nome+'»'+(on?' ✓':'')+'</span>';
     }).join(' · ');
     const nxt=(THRESHOLDS[k]||[]).find(t=>G.stats[k]<t.at);
-    const nxtTxt=nxt?' · prossima soglia: «'+nxt.nome+'» a '+nxt.at+' (mancano '+(nxt.at-G.stats[k])+') — '+nxt.desc:'';
-    r.innerHTML='<span class="sname">'+STAT_NAMES[k]+'<br><span class="small">'+STAT_DESC[k]+' · soglie: '+thrTxt+nxtTxt+'</span></span>'+
+    const nxtTxt=nxt?t('sch.thrNext',{nome:nxt.nome,at:nxt.at,n:nxt.at-G.stats[k],desc:nxt.desc}):'';
+    r.innerHTML='<span class="sname">'+STAT_NAMES[k]+'<br><span class="small">'+STAT_DESC[k]+' · '+t('sch.thrLbl')+' '+thrTxt+nxtTxt+'</span></span>'+
       '<span class="sval">'+G.stats[k]+'</span><span class="pips">'+pips+'</span>';
-    const btn=document.createElement('button'); btn.textContent='+1'; btn.disabled=G.pts<1;
+    const capped=G.stats[k]>=BALANCE.ECON.STAT_CAP, cost=capped?0:statCost(G.stats[k]+1);
+    const btn=document.createElement('button');
+    btn.textContent=capped?'MAX':'+1·'+cost+'◆';
+    btn.disabled=capped||G.pts<cost;
     btn.onclick=()=>{
       const res=buyStat(k); if(!res.ok) return;
       sfx.tick(); saveGame();
-      if(res.cross){ sfx.perk(); schBanner('⚡ SOGLIA RAGGIUNTA — «'+res.cross.nome+'»: '+res.cross.desc); }
+      if(res.cross){ sfx.perk(); schBanner(t('sch.thrBanner',{nome:res.cross.nome,desc:res.cross.desc})); }
       renderSchool(afterWin,{stat:k});
     };
     r.appendChild(btn); rows.appendChild(r);
   }
+  /* respec: rimborsa i punti stat (meno la tassa); i perk restano */
+  const rr=respecRefund(), rnet=rr-BALANCE.ECON.RESPEC_COST;
+  const rb=document.createElement('button'); rb.className='ghost'; rb.style.marginTop='8px';
+  rb.textContent=t('sch.respec',{n:BALANCE.ECON.RESPEC_COST});
+  rb.disabled=rnet<=0;
+  rb.onclick=()=>askConfirm(t('sch.respecConfirm',{n:rnet}),()=>{
+    const res=respecStats(); if(!res.ok) return;
+    sfx.perk(); saveGame();
+    schBanner(t('sch.respecDone',{n:res.net}));
+    renderSchool(afterWin);
+  });
+  rows.appendChild(rb);
   /* --- albero perk: 3 rami a nodi collegati --- */
   const tree=document.getElementById('schTree'); tree.innerHTML='';
   for(const br of BRANCHES){
@@ -125,25 +142,25 @@ export function renderSchool(afterWin,fx){
   else{
     const p=PERKS[selPerk], owned=hasPerk(selPerk), buyable=canBuy(selPerk);
     det.hidden=false;
-    let html='<h3>'+p.ico+' '+p.nome+(owned?' <span class="chk">ATTIVO</span>':'')+'</h3>'+
+    let html='<h3>'+p.ico+' '+p.nome+(owned?' <span class="chk">'+t('sch.perkActive')+'</span>':'')+'</h3>'+
       '<div class="small">'+p.desc+'</div>';
-    if(!owned&&p.req&&!hasPerk(p.req)) html+='<div class="small" style="color:var(--danger)">Richiede «'+PERKS[p.req].nome+'»</div>';
+    if(!owned&&p.req&&!hasPerk(p.req)) html+='<div class="small" style="color:var(--danger)">'+t('sch.perkReq',{nome:PERKS[p.req].nome})+'</div>';
     for(const ln of previewPerk(selPerk)){
       html+='<div class="effline"><span class="elbl">'+ln.lbl+'</span><span class="eb">'+ln.before+'</span><span class="earr">→</span><span class="ea">'+ln.after+'</span></div>';
     }
-    html+='<div class="small" style="color:var(--dim)">Valori stimati contro un avversario alla pari del tuo circuito.</div>';
+    html+='<div class="small" style="color:var(--dim)">'+t('sch.perkEst')+'</div>';
     det.innerHTML=html;
     if(!owned){
       const b=document.createElement('button'); b.className='primary';
-      b.textContent='Impara — '+p.costo+' ◆'; b.disabled=!buyable;
+      b.textContent=t('sch.learn',{n:p.costo}); b.disabled=!buyable;
       b.onclick=()=>{ if(buyPerk(selPerk)){ sfx.perk(); saveGame();
-        schBanner('🎖 PERK SBLOCCATO — «'+p.nome+'»'); renderSchool(afterWin,{perk:selPerk}); } };
+        schBanner(t('sch.perkBanner',{nome:p.nome})); renderSchool(afterWin,{perk:selPerk}); } };
       det.appendChild(b);
     }
   }
   /* --- uscita --- */
   const doneBtn=document.getElementById('btnSchDone');
-  doneBtn.textContent=afterWin?(afterWin.tournamentWon?'Al podio ▶':'Prossimo incontro ▶'):'← Sala d\'armi';
+  doneBtn.textContent=afterWin?t(afterWin.tournamentWon?'sch.toPodium':'sch.nextMatch'):t('sch.backHub');
   doneBtn.onclick=()=>{
     saveGame();
     if(afterWin&&afterWin.tournamentWon){ const kind=advanceCareer(); saveGame(); openVictory(kind); }

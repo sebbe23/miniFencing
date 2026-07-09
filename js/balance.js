@@ -23,11 +23,36 @@ export const BALANCE = {
     parataEsposto: 0.50                        // PR para la stoccata sull'esposto
   },
   AI_NOISE_BASE: 0.15, AI_NOISE_STEP: 0.05, AI_NOISE_MIN: 0.04,
+  // --- modello dell'avversario (F3): tutte le manopole qui ---
+  AI_LEGACY: false,          // true = torna alla vecchia euristica anti-spam (A/B)
+  AI_DECAY: 0.9,             // decadimento per tempo delle osservazioni (memoria recente domina)
+  AI_LAPLACE: 0.5,           // smoothing di Laplace nella predizione
+  AI_MIN_SAMPLES: 3,         // sotto questo campione, backoff sul contesto grosso / nessuna lettura
+  AI_ALPHA_MAX: 0.65,        // peso massimo del modello nel blend (mai un oracolo)
+  AI_CONF_K: 5,              // confidenza = samples/(samples+K): rampa lenta a inizio assalto
+  AI_TIER_A: 0.35, AI_TIER_B: 0.11,  // moltiplicatore α per tier = A + tier*B (cap 1)
+  AI_BURNT: 0.5,             // penalità EV per le proprie azioni che vengono punite
+  AI_TEMP: 0.6,              // temperatura della softmax(EV)
   TELL_SHOW: t => t === 0 ? 1 : Math.max(0.3, 1 - 0.3 * t),
   ARCHIVE_UNLOCK: 8,
   LEVELUP_PTS: 2,
-  TRAIN_ROUNDS: 10, TRAIN_WINDOW: 0.34, TRAIN_RIF: 0.02, TRAIN_PASS: 6
+  TIER_DIFF: 1.2,            // difficoltà per tier: diff finale ≈ incontro + tier*TIER_DIFF (career, sparring «alla pari», refRif scuola)
+  TRAIN_ROUNDS: 10, TRAIN_WINDOW: 0.34, TRAIN_RIF: 0.02, TRAIN_PASS: 6,
+  WEEKLY: { count: 3, reward: 2, bonus: 3 },  // 3 obiettivi/settimana, ◆ per obiettivo + bonus tris
+  /* --- ECONOMIA (F5): due valute. ◆ = gameplay (mai acquistabile);
+     ✦ Lustrini = solo cosmetica (unica cosa che un futuro IAP potrebbe vendere) --- */
+  ECON: {
+    STAT_CAP: 10, STAT_BASE: 1, STAT_9: 2, STAT_10: 3,  // costo ◆ del punto stat: 1 fino a 8, poi 2 e 3
+    RESPEC_COST: 2,          // tassa respec stat: rimborsa tutto il resto (i perk sono identità: non si respeccano)
+    COACH_COST: 1,           // analisi del coach post-assalto (il modello IA come strumento di allenamento)
+    GEM_ACH_MULT: 5,         // ✦ per trofeo = premio ◆ × questo
+    WK_GEMS: 10, WK_GEMS_BONUS: 15,  // ✦ per obiettivo settimanale e per il tris
+    SPAR_WEEK_PTS: 1,        // ◆ alla prima vittoria in sparring per archetipo, ogni settimana
+    TRAIN_WEEK_GEMS: 5,      // ✦ al primo superamento dei riflessi della settimana
+    SHOP: { common: 20, rare: 50, prestige: 120, featured: 4, discount: 0.7 }  // prezzi ✦; 4 in vetrina a −30%
+  }
 };
-export const rnd = Math.random;
+import { rndStream } from './rng.js';
+export const rnd = rndStream;   // gameplay: stream con seed ('bout' in pedana, 'gen' altrove)
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const pick = a => a[(rnd() * a.length) | 0];

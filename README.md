@@ -1,6 +1,7 @@
-# TOCCATA! — Fencing RPG
+# Mini Fencing — GDR di scherma
 
 GDR di scherma a turni per mobile (PWA installabile, offline). Distanza, pedana, convenzione: una stoccata alla volta.
+Localizzato in italiano e inglese (rilevamento automatico, selettore nelle Opzioni). I testi vivono SOLO in `js/i18n/it.js` e `js/i18n/en.js`: ogni nuova stringa va aggiunta a entrambi (la smoke verifica la parità delle chiavi).
 
 ## Come si gioca in locale
 
@@ -19,13 +20,19 @@ poi apri `http://localhost:8000`. Su smartphone: pubblica su un hosting statico 
 | `index.html` | shell: markup delle schermate |
 | `css/style.css` | stile (palette "Sala d'Armi GBA") |
 | `js/balance.js` | tutte le costanti di tuning |
+| `js/rng.js` | PRNG con seed e stream nominati (assalti deterministici) |
+| `js/events.js` / `js/track.js` | bus eventi di gioco e contatori persistiti |
+| `js/meta.js` | stato globale fra i 3 slot (chiave `minifencing.meta`): trofei, settimanali |
+| `js/achievements.js` / `js/weekly.js` | trofei da collezione e obiettivi settimanali (seed deterministico) |
+| `js/i18n/` | localizzazione IT+EN (`t(key, params)`, tutti i testi in `it.js`/`en.js`) |
 | `js/data.js` | azioni, armi, MATRICE di risoluzione azione×azione |
 | `js/archetypes.js` | i 7 archetipi IA (pesi, tell, debolezze; «Il Campione» solo in élite) |
 | `js/career.js` | circuiti, tornei, mappa carriera (`careerNodes`), tabellone, rivale |
 | `js/state.js` | stato di gioco `G` |
 | `js/combat.js` | risoluzione dei tempi, convenzione, pressione, log assalto |
 | `js/perks.js` | Scuola di scherma: perk, soglie stat, punti allenamento |
-| `js/ai.js` | scelta azione IA + adattamento ai pattern |
+| `js/ai.js` | scelta azione IA (personalità + blend col modello) |
+| `js/aimodel.js` | modello dell'avversario: memoria dei tempi, EV dalla matrice, carry, profilo-fantasma |
 | `js/sprites.js` / `js/scenes.js` | pixel art procedurale e render |
 | `js/ui.js` | schermate e refresh DOM (carriera, scuola, riepilogo) |
 | `js/tutorial.js` | lezioni col maestro (8 capitoli scriptati) + glossario |
@@ -37,9 +44,14 @@ poi apri `http://localhost:8000`. Su smartphone: pubblica su un hosting statico 
 
 ## Test
 
-Con il server attivo, apri `http://localhost:8000/test/smoke.html`: esegue ~40 verifiche
-(matrice della convenzione, salvataggi, lezione completa scriptata, un assalto intero in autoplay,
-presenza degli asset del precache). Tutte le righe devono essere `PASS`.
+Con il server attivo, apri `http://localhost:8000/test/smoke.html`: esegue ~150 verifiche
+(matrice della convenzione, salvataggi e migrazioni, i18n IT/EN, determinismo dell'assalto,
+modello IA, lezione completa scriptata, un assalto intero in autoplay, presenza degli asset del
+precache). Tutte le righe devono essere `PASS`.
+
+Bilanciamento IA: `test/ai.html` simula assalti seedati IA-vs-bot-scriptato e stampa win-rate,
+distribuzione delle azioni ed entropia, con verdetti automatici (competenza, scaling per tier,
+varietà del Campione, carry). È un harness di tuning, non richiesto a runtime.
 
 Da riga di comando (Edge headless):
 
@@ -53,7 +65,7 @@ da aprire in un browser normale), `test/icon-gen.html` (rigenerazione icone).
 
 ## Pubblicare un aggiornamento
 
-1. Incrementa `CACHE` in `sw.js` (es. `toccata-v2`): invalida la cache offline dei client.
+1. Incrementa `CACHE` in `sw.js` (es. `minifencing-v9`): invalida la cache offline dei client.
 2. Se aggiungi file, elencali in `ASSETS` dentro `sw.js`.
 3. Carica tutto sull'hosting statico.
 

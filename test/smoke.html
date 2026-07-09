@@ -7,6 +7,7 @@
 const out=[];
 const ok=(name,cond)=>out.push((cond?'PASS':'FAIL')+' — '+name);
 try{
+  localStorage.setItem('minifencing.locale','it'); // pin: i test assumono testi italiani
   const { MATRIX, cellFor, flipCode, ACTS } = await import('../js/data.js');
   const { BALANCE, clamp } = await import('../js/balance.js');
   const { ARCH } = await import('../js/archetypes.js');
@@ -16,6 +17,139 @@ try{
   // moduli con dipendenze circolari combat<->ui/ai (nessun DOM a livello top)
   const combat = await import('../js/combat.js');
   const ai = await import('../js/ai.js');
+  const events = await import('../js/events.js');
+  const track = await import('../js/track.js');
+  track.initTrack();   // in produzione lo fa main.js
+
+  // --- i18n: parità chiavi e localizzazione viva ---
+  const i18n = await import('../js/i18n/index.js');
+  const { IT } = await import('../js/i18n/it.js');
+  const { EN } = await import('../js/i18n/en.js');
+  const missEN=Object.keys(IT).filter(k=>!(k in EN)), missIT=Object.keys(EN).filter(k=>!(k in IT));
+  ok('i18n: parità chiavi IT/EN ('+Object.keys(IT).length+')'+(missEN.length||missIT.length?' — mancano EN:['+missEN.join()+'] IT:['+missIT.join()+']':''),
+     missEN.length===0&&missIT.length===0);
+  ok('i18n: locale pinnato a it', i18n.locale()==='it' && i18n.t('act.AT')==='attacco');
+  ok('i18n: parametri sostituiti', i18n.t('brk.touches',{n:10})==='10 stoccate');
+  ok('i18n: chiave ignota → chiave grezza', i18n.t('x.y.z')==='x.y.z');
+  i18n.setLocale('en');
+  ok('i18n: switch EN vivo su getter dati', i18n.t('act.AT')==='attack' && ARCH.agg.nome==='The Aggressor' && perks.PERKS.A1.nome==='Living Point');
+  i18n.setLocale('it');
+  ok('i18n: ritorno a IT', ARCH.agg.nome==="L'Aggressivo" && perks.THRESHOLDS.vel[0].nome==='Scatto');
+
+  // --- modello IA (F3): osserva→predici, payoff dalla matrice, fantasma ---
+  const aimodel = await import('../js/aimodel.js');
+  const { resetCareer:rc0 } = await import('../js/state.js');
+  rc0('fioretto','ModelTest');
+  const mdl=aimodel.newModel(ARCH.vet, null);
+  const K='2|n|l|-';   // ctx fisso
+  for(let i=0;i<6;i++) aimodel.observe(mdl,{ctxKey:K, aL:'FA', aR:'CT', ev:{touch:[false,true]}});
+  aimodel.observe(mdl,{ctxKey:K, aL:'AT', aR:'PR', ev:{touch:[true,false]}}); // 'AT' punisce PR
+  const Pf=aimodel.predict(mdl, K, K.split('|').slice(0,2).join('|'));
+  ok('modello: predice l\'azione più osservata (FA domina)', Pf && Pf.FA>Pf.AT && Pf.FA>0.4);
+  ok('modello: registra i tempi bruciati (AT ha punito PR)', mdl.burnt.PR>=1);
+  // payoff dalla matrice (punto di vista IA = lato destro)
+  G.stats={vel:3,tec:3,rif:3,con:3};
+  const bref={weapon:'fioretto',conv:true,prio:null,missed:[false,false],oppStats:{vel:5,tec:5,rif:5,con:5}};
+  ok('payoff: parata IA batte l\'attacco (EV>0)', aimodel.payoff('PR','AT',bref)>0);
+  ok('payoff: attaccare chi respira conviene, attaccare chi arretra no', aimodel.payoff('AT','BR',bref)>0 && aimodel.payoff('AT','SB',bref)<0);
+  // fantasma: i pesi rispecchiano il profilo osservato
+  const prof={trans:{ [K]:{FA:8,AT:2} }, n:10};
+  const gw=aimodel.ghostWeights(prof, K);
+  ok('fantasma: i pesi seguono il profilo (FA ≫ AT)', gw.FA>gw.AT && gw.FA>4);
+  const ghost=aimodel.makeGhost(prof,{arma:'fioretto'});
+  ok('fantasma: archetipo sintetico innestabile (ghost, base())', ghost.ghost===true && typeof ghost.base==='function' && ghost.arma==='fioretto');
+
+  // --- meta store, trofei e settimanali (F4) — in isolamento, senza bus ---
+  const meta = await import('../js/meta.js');
+  const ach = await import('../js/achievements.js');
+  const weekly = await import('../js/weekly.js');
+  localStorage.clear(); meta.loadMeta();
+  ok('meta: default vuota', Object.keys(G.meta.ach).length===0 && !!G.meta.wk);
+  // settimanali: determinismo per settimana
+  const wkA=weekly.pickObjectives('2026-W28'), wkA2=weekly.pickObjectives('2026-W28'), wkB=weekly.pickObjectives('2026-W29');
+  ok('settimanali: 3 obiettivi deterministici per settimana', wkA.length===3 && JSON.stringify(wkA)===JSON.stringify(wkA2));
+  ok('settimanali: settimana diversa → obiettivi diversi', JSON.stringify(wkA)!==JSON.stringify(wkB));
+  ok('weekKey formato ISO', /^\d{4}-W\d{2}$/.test(weekly.weekKey(new Date('2026-07-09'))));
+  // achievement: evaluate sui contatori
+  rc0('fioretto','AchTest'); localStorage.clear(); meta.loadMeta();
+  G.counters={'bout.won':1,'touch.for.act.PR':1};
+  const ap0=G.pts; ach.evaluate(false);
+  ok('trofeo: prima vittoria e prima risposta sbloccate con premio ◆', !!G.meta.ach['first_win'] && !!G.meta.ach['first_rip'] && G.pts>ap0);
+  const ap1=G.pts; ach.evaluate(false);
+  ok('trofeo: idempotente (non si risblocca né ripremia)', G.pts===ap1);
+  G.counters['bout.perfect']=5; ach.evaluate(false);
+  ok('trofeo a livelli: bronzo+argento a 5 perfetti, oro no', !!G.meta.ach['perfect.0'] && !!G.meta.ach['perfect.1'] && !G.meta.ach['perfect.2']);
+  // sweep retroattivo silenzioso: marca senza premiare
+  rc0('spada','AchSilent'); G.meta.ach={}; G.meta.wpnTourn={};
+  G.counters={'bout.won':1}; const apsv=G.pts; ach.evaluate(true);
+  ok('sweep silenzioso: marca senza premiare', !!G.meta.ach['first_win'] && G.pts===apsv);
+  const achV=ach.achievementView();
+  ok('vista trofei: righe con categoria/stato, ≥25 sbloccabili', achV.length>=20 && achV.some(r=>r.done) && ach.ACH_TOTAL>=25);
+  // triathlete: flag cross-arma
+  G.meta.wpnTourn={fioretto:true,spada:true,sciabola:true}; ach.evaluate(true);
+  ok('trofeo cross-arma: Tre armi coi flag di tutte le armi', !!G.meta.ach['triathlete']);
+  // meta round-trip su chiave globale separata
+  meta.saveMeta(); G.meta=meta.emptyMeta(); meta.loadMeta();
+  ok('meta round-trip (chiave globale, separata dagli slot)', !!G.meta.ach['first_win'] && G.meta.wpnTourn.fioretto===true);
+  localStorage.clear();
+
+  // --- economia F5: curva stat, respec, negozio, rubinetti settimanali ---
+  const shop = await import('../js/shop.js');
+  const EC=BALANCE.ECON;
+  ok('stat: curva costi 1/2/3◆ e cap 10', perks.statCost(8)===1&&perks.statCost(9)===2&&perks.statCost(10)===3&&EC.STAT_CAP===10);
+  rc0('fioretto','EconTest'); localStorage.clear(); meta.loadMeta();
+  G.stats.vel=8; G.pts=10;
+  const r9=perks.buyStat('vel');
+  ok('stat: il 9° punto costa 2◆', r9.ok===true&&G.stats.vel===9&&G.pts===8);
+  perks.buyStat('vel');
+  ok('stat: il 10° punto costa 3◆, poi MAX', G.stats.vel===10&&G.pts===5&&perks.buyStat('vel').ok===false);
+  G.stats={vel:10,tec:4,rif:3,con:3}; G.pts=0;
+  const rfnd=perks.respecRefund(), rres=perks.respecStats();
+  ok('respec: rimborso nominale (11◆) meno tassa, stat a 3', rfnd===11&&rres.ok===true&&rres.net===9&&G.pts===9&&G.stats.vel===3&&G.stats.tec===3);
+  ok('respec: rifiutato a stat base', perks.respecStats().ok===false);
+  ok('negozio: 15 oggetti, prezzi e tipi validi', shop.SHOP_STOCK.length===15
+     &&shop.SHOP_STOCK.every(i=>EC.SHOP[i.band]>0&&['suit','mask','blade','glove','deco'].includes(i.tipo)));
+  const sf1=shop.featuredIds('2026-W28'), sf2=shop.featuredIds('2026-W28'), sf3=shop.featuredIds('2026-W29');
+  ok('negozio: vetrina deterministica di 4, ruota con la settimana', sf1.length===4
+     &&JSON.stringify(sf1)===JSON.stringify(sf2)&&JSON.stringify(sf1)!==JSON.stringify(sf3));
+  const sfItem=shop.SHOP_STOCK.find(i=>sf1.includes(i.id));
+  ok('negozio: prezzo in vetrina scontato −30%', shop.priceOf(sfItem,sf1)===Math.round(EC.SHOP[sfItem.band]*EC.SHOP.discount)
+     &&shop.priceOf(sfItem,[])===EC.SHOP[sfItem.band]);
+  const item0=shop.SHOP_STOCK[0];
+  G.meta.gems=0;
+  ok('negozio: senza ✦ niente acquisto', shop.buyItem(item0.id).ok===false);
+  G.meta.gems=200;
+  const sbuy=shop.buyItem(item0.id);
+  ok('negozio: acquisto scala ✦ e marca posseduto', sbuy.ok===true&&G.meta.owned[item0.id]===true&&G.meta.gems===200-sbuy.price);
+  ok('negozio: doppio acquisto rifiutato', shop.buyItem(item0.id).ok===false);
+  const custM=await import('../js/customize.js');
+  const shopUnl=custM.UNLOCKS.find(u=>u.id===item0.id);
+  ok('negozio → Personalizza: comprato = sbloccato', !!shopUnl&&shopUnl.req()===true
+     &&custM.UNLOCKS.find(u=>u.id===shop.SHOP_STOCK[1].id).req()===false);
+  // settimanali: ricompensa ◆+✦ una tantum alla riscossione
+  localStorage.clear(); meta.loadMeta(); rc0('fioretto','WkEcon');
+  weekly.ensureWeek();
+  const wko=weekly.pickObjectives(G.meta.wk.week)[0];
+  G.meta.wk.counts[wko.key]=wko.target;
+  const wkp=G.pts, wkg=G.meta.gems;
+  weekly.checkWeekly();
+  ok('settimanale riscosso: +◆ e +✦', G.pts===wkp+BALANCE.WEEKLY.reward&&G.meta.gems===wkg+EC.WK_GEMS&&G.meta.wk.claimed[0]===1);
+  weekly.checkWeekly();
+  ok('settimanale: riscossione una tantum', G.pts===wkp+BALANCE.WEEKLY.reward);
+  const wsp=G.pts;
+  ok('sparring settimanale: +◆ una volta per archetipo', weekly.sparWeekReward({spar:true,won:true,arch:'agg'})===true
+     &&G.pts===wsp+EC.SPAR_WEEK_PTS&&weekly.sparWeekReward({spar:true,won:true,arch:'agg'})===false);
+  const wgg=G.meta.gems;
+  ok('riflessi settimanali: +✦ una volta', weekly.trainWeekReward({passed:true})===true
+     &&G.meta.gems===wgg+EC.TRAIN_WEEK_GEMS&&weekly.trainWeekReward({passed:true})===false);
+  // sanità economica dalla tabella (nessun numero magico fuori da balance.js)
+  const statSink=4*(5*EC.STAT_BASE+EC.STAT_9+EC.STAT_10);
+  const perkSink=Object.values(perks.PERKS).reduce((s,p)=>s+p.costo,0);
+  const careerFaucet=22*BALANCE.LEVELUP_PTS+8+1+7;   // incontri di una carriera + lezioni + riflessi + sparring
+  ok('economia ◆: la carriera copre i pozzi (80–120%)', careerFaucet>=0.8*(statSink+perkSink)&&careerFaucet<=1.2*(statSink+perkSink));
+  const shopTotal=shop.SHOP_STOCK.reduce((s,i)=>s+EC.SHOP[i.band],0);
+  ok('economia ✦: catalogo dimensionato su settimane di gioco (500–1200 ✦)', shopTotal>=500&&shopTotal<=1200);
+  localStorage.clear();
 
   // Casi di test della convenzione documentati nella MATRIX
   ok('AT|PF → D:R (presa di ferro ha priorità)', cellFor('AT','PF').code==='D:R' && !cellFor('AT','PF').flip);
@@ -125,11 +259,25 @@ try{
   const v1={version:1,name:'Vecchio',weapon:'spada',stats:{vel:5,tec:3,rif:3,con:3},pendingPts:2,
     wins:7,losses:2,titles:1,tier:1,circuit:1,tourn:0,rival:null,elite:false,bracket:null,
     archive:{agg:{obs:9,counts:{AT:5}}},options:{music:true,sfx:true,vibra:true},lessonDone:true};
-  localStorage.setItem('toccata.save.spada',JSON.stringify(v1));
-  ok('migrazione v1: caricabile', save.loadGame('spada')===true);
+  localStorage.setItem('toccata.save.spada',JSON.stringify(v1)); // chiave legacy pre-rebrand
+  ok('migrazione v1: caricabile (da chiave legacy)', save.loadGame('spada')===true);
+  ok('rebrand: save migrato sulla chiave nuova, legacy rimossa (copia-verifica)', localStorage.getItem('minifencing.save.spada')!==null && localStorage.getItem('toccata.save.spada')===null);
+  save.saveGame();
+  ok('rebrand: saveGame scrive la chiave nuova in v4', JSON.parse(localStorage.getItem('minifencing.save.spada')).version===4);
   ok('migrazione v1: pendingPts→pts, lessonDone→cap1', G.pts===2 && G.lessons.cap1===true && G.perks && Object.keys(G.perks).length===0);
   ok('migrazione v1: archivio esteso al Campione', !!G.archive.cam && G.archive.agg.obs===9);
   ok('backfill defeated da save pre-sparring (obs≥soglia)', G.defeated.agg===true && Object.keys(G.sparRewarded).length===0 && G.palmares.length===0);
+  ok('migrazione v3: counters backfilled da wins/losses/titles', G.counters['bout.won']===7 && G.counters['bout.lost']===2 && G.counters['tourn.won']===1);
+
+  // --- backup: export/import round-trip ---
+  save.saveGame();
+  const blob=save.exportAll();
+  ok('exportAll produce blob MF1', /^MF1\.[A-Za-z0-9+/=]+\.[0-9a-f]+$/.test(blob));
+  localStorage.clear();
+  const imp=save.importAll(blob);
+  ok('importAll ripristina gli slot', imp.ok===true && imp.slots===1 && save.readSave('spada')?.name==='Vecchio');
+  ok('importAll rifiuta blob manomesso o vuoto', save.importAll(blob.replace(/\.[0-9a-f]+$/,'.0')).ok===false
+     && save.importAll('MF1.!!!.zz').ok===false && save.importAll('').ok===false);
   localStorage.clear();
 
   // --- DOM per le schermate ---
@@ -211,6 +359,50 @@ try{
   ok('continua dal riepilogo → '+(wonBout?'scuola':'hub'), G.screen===(wonBout?'scrSchool':'scrHub'));
   localStorage.clear();
 
+  // --- determinismo: stesso seed → stesso assalto, seed diverso → diverso ---
+  async function seededBout(seed){
+    resetCareer('spada','Det'); G.lessonDone=true;
+    newBracket();   // endBout aggiorna il tabellone in caso di vittoria
+    const trace=[];
+    const h=e=>{ if(!e.lesson) trace.push(e.aL+'/'+e.aR+':'+(e.ev.touch[0]?'L':'')+(e.ev.touch[1]?'R':'')); };
+    events.on('turn:resolved',h);
+    combat.newBout({arch:'att',nome:'Det',pal:ARCH.att.pal,diff:2,seed});
+    await sleep(1750);
+    let dguard=0;
+    while(G.bout&&dguard++<200){
+      if(G.bout.phase==='choose'){
+        const dv=combat.validActs(0);
+        const da=['AT','SF','PR'].find(x=>dv.has(x))||[...dv][0];
+        combat.playerAct(da); await sleep(1150);
+        if(G.bout&&G.bout.phase==='verdict') combat.nextTempo();
+        await sleep(60);
+      } else await sleep(150);
+    }
+    events.off('turn:resolved',h);
+    return trace.join(' ');
+  }
+  aimodel.initAIModel();   // il modello osserva via bus durante gli assalti seedati (resta deterministico)
+  const dt1=await seededBout(123456);
+  const dc1=Object.assign({},G.counters), ds1=G.seedLog.slice(), dprof=G.profile.n;
+  const dt2=await seededBout(123456);
+  const dt3=await seededBout(654321);
+  ok('determinismo: stesso seed → stessa sequenza ('+dt1.split(' ').length+' tempi)', dt1.length>0 && dt1===dt2);
+  ok('determinismo con modello IA attivo: seed diverso → sequenza diversa', dt3!==dt1);
+  ok('seed dell’assalto registrato nel log', ds1.length===1 && ds1[0]===123456);
+  ok('contatori vivi: tempi e assalto registrati', dc1['turn.total']>0 && (dc1['bout.won']||0)+(dc1['bout.lost']||0)===1);
+  ok('modello: profilo del giocatore accumulato via bus', dprof>0);
+  save.saveGame();
+  const dcw=G.counters['turn.total'];
+  // v4: round-trip di aimem (carry) e profilo (fantasma)
+  G.aimem={vet:{transC:{'2|n':{FA:3.2}},samples:4}}; save.saveGame();
+  const dpn=G.profile.n;
+  resetCareer('spada','Altro');
+  ok('resetCareer azzera contatori, seedLog, aimem e profilo', Object.keys(G.counters).length===0 && G.seedLog.length===0
+     && Object.keys(G.aimem).length===0 && G.profile.n===0);
+  ok('round-trip counters/seedLog/profilo/aimem nel save (v4)', save.loadGame('spada') && G.counters['turn.total']===dcw
+     && G.seedLog.length===1 && G.profile.n===dpn && G.aimem.vet && G.aimem.vet.transC['2|n'].FA===3.2);
+  localStorage.clear();
+
   // --- scuola di scherma: albero, anteprima e spesa ---
   const school=await import('../js/school.js');
   resetCareer('fioretto','Scolaro');
@@ -258,6 +450,21 @@ try{
   ok('finale → scuola («Al podio»)', G.screen==='scrSchool' && document.getElementById('btnSchDone').textContent.includes('podio'));
   document.getElementById('btnSchDone').onclick();
   ok('dal podio: torneo vinto, carriera avanzata', G.screen==='scrWin' && G.titles===1 && G.tourn===1);
+  localStorage.clear();
+
+  // --- analisi del coach (F5): 1◆, legge il profilo del giocatore ---
+  resetCareer('fioretto','CoachTest'); G.pts=3;
+  G.profile={trans:{'2|n|l|-':{AT:6,FA:2},'1|0|l|AT':{AT:4}},n:12};
+  ui.openSummary({won:true,score:[5,3],opp:{arch:'agg',nome:'Coach Opp'},log:[{aL:'AT',aR:'HS',tL:true,tR:false}],spar:false});
+  const cbtn=document.getElementById('btnCoach');
+  ok('coach: bottone visibile con profilo sufficiente', cbtn.hidden===false && cbtn.disabled===false);
+  cbtn.onclick();
+  ok('coach: 1◆ speso, analisi mostrata, bottone consumato', G.pts===2
+     && document.getElementById('sumCoach').hidden===false
+     && document.getElementById('sumCoach').innerHTML.includes('%') && cbtn.hidden===true);
+  G.profile={trans:{},n:0};
+  ui.openSummary({won:false,score:[2,5],opp:{arch:'agg',nome:'Coach Opp'},log:[],spar:false});
+  ok('coach: nascosto senza profilo', document.getElementById('btnCoach').hidden===true);
   localStorage.clear();
 
   // --- sparring: ramo dedicato in endBout + sala sparring ---

@@ -11,7 +11,7 @@
     await navigator.serviceWorker.ready;
     // verifica che il precache contenga gli asset
     const keys=await caches.keys();
-    const cache=await caches.open(keys.find(k=>k.startsWith('toccata'))||keys[0]);
+    const cache=await caches.open(keys.find(k=>k.startsWith('minifencing'))||keys[0]);
     const entries=await cache.keys();
     out.textContent=(entries.length>=18?'PASS':'FAIL')+' — service worker installato, '+entries.length+' asset in precache ('+keys.join()+')';
     await reg.unregister();

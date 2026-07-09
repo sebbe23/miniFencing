@@ -94,6 +94,7 @@ export function drawFencer(c,x,gy,dir,pal,pose,t,outline){
   R(1+lean*0.35,-42-cr-b,1,13,loS);
   R(-4+bu,-45-cr-b,13,2,T); R(-4+bu,-43-cr-b,13,1,loT);   // collo/spallina
   if(pal.deco==='stripe') R(-6+bl,-31-cr-b,13,2,T);        // banda d'onore
+  if(pal.deco==='double'){ R(-6+bl,-33-cr-b,13,1,T); R(-6+bl,-30-cr-b,13,1,T); } // doppia banda (negozio)
   /* braccio posteriore: alzato e piegato in guardia, disteso da bilanciere in affondo */
   if(lean>6){
     R(-6,-37-cr-b,7,4,loS); R(-12,-34-cr-b,7,4,loS); R(-14,-33-cr-b,3,3,shade(glove,0.78));
@@ -114,6 +115,7 @@ export function drawFencer(c,x,gy,dir,pal,pose,t,outline){
   R(5+hx,-54-cr-b,6,1,'#232840'); R(5+hx,-51-cr-b,6,1,'#232840');
   R(-2+hx,-48-cr-b,12,3,T); R(-2+hx,-45-cr-b,12,1,loT);
   if(pal.deco==='stripe') R(-2+hx,-56-cr-b,2,6,T);
+  if(pal.deco==='double'){ R(-2+hx,-56-cr-b,1,6,T); R(1+hx,-56-cr-b,1,6,T); }
   /* braccio armato a 2 segmenti: il gomito si distende con ext */
   const ext=p.arm, ax=4+bu, ay=-41-cr-b;
   R(ax,ay,4+ext*4,5,S); R(ax,ay,4+ext*4,1,hiS);

@@ -5,15 +5,24 @@ import { ACTS, ACT_INFO } from './data.js';
 import { G, resetCareer } from './state.js';
 import { newBracket } from './career.js';
 import { newBout, playerAct, nextTempo, tickTimer } from './combat.js';
-import { show, refreshHub, refreshTitle, refreshOpts, askConfirm, openBracket, openCareer, openArchive, openStats, renderScout } from './ui.js';
+import { show, refreshHub, refreshTitle, refreshOpts, askConfirm, openBracket, openCareer, openArchive, openStats, renderScout, toast, openTrophies } from './ui.js';
 import { openSchool } from './school.js';
-import { readSave, saveGame } from './save.js';
+import { readSave, saveGame, exportAll, importAll } from './save.js';
+import { initTrack } from './track.js';
+import { initAIModel } from './aimodel.js';
+import { loadMeta } from './meta.js';
+import { initWeekly } from './weekly.js';
+import { initAchievements } from './achievements.js';
+import { openShop } from './shop.js';
 import { unlock, sfx, music } from './audio.js';
 import { startLesson, abortLesson, openLessons, openGlossary, closeGlossary } from './tutorial.js';
 import { renderBout, drawTitle, drawPodium } from './scenes.js';
 import { startTrain, trainTap, trainReset, tickTrain, renderTrain } from './training.js';
 import { openSparring } from './sparring.js';
 import { openCustomize } from './customize.js';
+import { t, applyDom, locale, setLocale, locales } from './i18n/index.js';
+
+applyDom();   // testi statici di index.html (data-i18n) nella lingua corrente
 
 document.querySelectorAll('.wpick button').forEach(b=>{
   b.onclick=()=>{ document.querySelectorAll('.wpick button').forEach(x=>x.classList.remove('sel'));
@@ -22,11 +31,12 @@ document.querySelectorAll('.wpick button').forEach(b=>{
 });
 G.weapon='fioretto';
 document.querySelector('.wpick button[data-w="fioretto"]')?.classList.add('sel');
-function pickedName(){ return (document.getElementById('inName').value.trim()||'Tiratore').slice(0,14); }
+function pickedName(){ return (document.getElementById('inName').value.trim()||t('title.nameDefault')).slice(0,14); }
+document.getElementById('inName').value=t('title.nameDefault');
 function startNewCareer(then){
   const w=G.weapon||'fioretto';
   const go=()=>{ resetCareer(w,pickedName()); saveGame(); then(); };
-  if(readSave(w)) askConfirm('Esiste già una carriera di '+w+': iniziarne una nuova la sovrascriverà. Continuare?',go);
+  if(readSave(w)) askConfirm(t('modal.overwrite',{weapon:w}),go);
   else go();
 }
 document.getElementById('btnStart').onclick=()=>{ startNewCareer(()=>{ show('scrHub'); refreshHub(); }); };
@@ -37,7 +47,7 @@ document.getElementById('btnSchool').onclick=()=>openSchool(null);
 document.getElementById('btnBrkBack').onclick=openCareer;
 document.getElementById('btnFight').onclick=()=>{
   const fight=()=>newBout(G.bracket.opps[G.bracket.round]);
-  if(!G.lessonDone) askConfirm('Prima volta in pedana: vuoi prima la lezione del maestro? (consigliata)',
+  if(!G.lessonDone) askConfirm(t('less.firstTime'),
     ()=>startLesson('cap1'), ()=>{ G.lessonDone=true; saveGame(); fight(); });
   else fight();
 };
@@ -60,6 +70,10 @@ document.getElementById('btnArchive').onclick=openArchive;
 document.getElementById('btnArchBack').onclick=()=>{ show('scrHub'); refreshHub(); };
 document.getElementById('btnStats').onclick=openStats;
 document.getElementById('btnStatsBack').onclick=()=>{ show('scrHub'); refreshHub(); };
+document.getElementById('btnTrophies').onclick=openTrophies;
+document.getElementById('btnTrophyBack').onclick=()=>{ show('scrHub'); refreshHub(); };
+document.getElementById('btnShop').onclick=openShop;
+document.getElementById('btnShopBack').onclick=()=>{ show('scrHub'); refreshHub(); };
 document.getElementById('btnCustom').onclick=openCustomize;
 document.getElementById('btnCustomBack').onclick=openStats;
 /* hub: quadranti e overlay di gruppo */
@@ -77,16 +91,47 @@ document.getElementById('btnHubCustom').onclick=openCustomize;
 document.getElementById('btnNextTier').onclick=()=>{ G.bracket=null; saveGame(); openCareer(); };
 document.getElementById('btnWinHub').onclick=()=>{ G.bracket=null; saveGame(); show('scrHub'); refreshHub(); };
 document.getElementById('btnQuit').onclick=()=>{
-  if(G.bout&&G.bout.lesson){ askConfirm('Interrompere la lezione?',abortLesson); return; }
-  if(G.bout&&G.bout.opp.spar){ askConfirm('Interrompere lo sparring?',()=>{ G.bout=null; openSparring(); }); return; }
-  askConfirm('Abbandonare l’assalto? Conterà come torneo perso.',()=>{ G.losses++; G.streak=0; G.bout=null; G.bracket=null; saveGame(); show('scrHub'); refreshHub(); });
+  if(G.bout&&G.bout.lesson){ askConfirm(t('modal.abortLesson'),abortLesson); return; }
+  if(G.bout&&G.bout.opp.spar){ askConfirm(t('spar.abortConfirm'),()=>{ G.bout=null; openSparring(); }); return; }
+  askConfirm(t('modal.abandonBout'),()=>{ G.losses++; G.streak=0; G.bout=null; G.bracket=null; saveGame(); show('scrHub'); refreshHub(); });
 };
 document.getElementById('contBtn').onclick=nextTempo;
 /* opzioni audio/vibrazione */
 document.getElementById('optSfx').onclick=()=>{ G.options.sfx=!G.options.sfx; saveGame(); refreshOpts(); };
 document.getElementById('optMusic').onclick=()=>{ G.options.music=!G.options.music; saveGame(); refreshOpts(); music(G.options.music?'hub':null); };
 document.getElementById('optVibra').onclick=()=>{ G.options.vibra=!G.options.vibra; saveGame(); refreshOpts(); if(G.options.vibra&&navigator.vibrate)navigator.vibrate(40); };
+/* backup: esporta/importa tutti gli slot come codice testuale */
+function bakMsg(txt){ const m=document.getElementById('bakMsg'); m.hidden=false; m.textContent=txt; }
+document.getElementById('optExport').onclick=()=>{
+  const ta=document.getElementById('bakText');
+  ta.hidden=false; ta.value=exportAll(); ta.dataset.exported=ta.value; ta.focus(); ta.select();
+  try{ navigator.clipboard&&navigator.clipboard.writeText(ta.value); }catch(e){}
+  bakMsg(t('opt.exportMsg'));
+};
+document.getElementById('optImport').onclick=()=>{
+  const ta=document.getElementById('bakText');
+  if(ta.hidden||!ta.value.trim()||ta.value===ta.dataset.exported){
+    ta.hidden=false; ta.value=''; ta.dataset.exported=''; ta.focus();
+    bakMsg(t('opt.importHint'));
+    return;
+  }
+  askConfirm(t('opt.importConfirm'),()=>{
+    const r=importAll(ta.value);
+    bakMsg(r.ok?t('opt.importOk',{n:r.slots}):t('opt.importErr',{err:r.err}));
+    if(r.ok){ show('scrTitle'); refreshTitle(); }
+  });
+};
+/* lingua: cicla i locali e ricarica (lo stato è già persistito a ogni azione) */
+document.getElementById('optLang').onclick=()=>{
+  const ls=locales(), next=ls[(ls.indexOf(locale())+1)%ls.length];
+  if(setLocale(next)) location.reload();
+};
 refreshOpts();
+loadMeta();          // stato globale fra gli slot (trofei, settimanali)
+initTrack();         // i contatori si aggiornano per primi
+initWeekly(toast);   // poi accumulatore settimanale e auto-riscossione
+initAchievements(toast);
+initAIModel();
 /* sblocco AudioContext al primo gesto + suono tap sui bottoni */
 addEventListener('pointerdown',function first(){ unlock(); if(G.screen!=='scrBout') music(G.screen==='scrWin'?'win':'hub'); removeEventListener('pointerdown',first); });
 document.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) sfx.tap(); });

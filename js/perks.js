@@ -4,43 +4,37 @@
    ============================================================ */
 import { BALANCE } from './balance.js';
 import { G } from './state.js';
+import { emit } from './events.js';
+import { t } from './i18n/index.js';
 
+/* nome/desc localizzati via getter (testi in js/i18n/) */
+const perk=(id,ramo,costo,req,ico)=>({ ramo, costo, req, ico,
+  get nome(){return t('perk.'+id+'.nome')}, get desc(){return t('perk.'+id+'.desc')} });
 export const PERKS={
-  A1:{ ramo:'attacco', nome:'Punta viva',        costo:2, req:null,  ico:'➹',
-       desc:'La finta inganna la parata +8%; frecciata +8%.' },
-  A2:{ ramo:'attacco', nome:'Pressing',          costo:2, req:'A1',  ico:'⚡',
-       desc:'Quando segni, l’avversario prende +25% di pressione.' },
-  A3:{ ramo:'attacco', nome:'Furia',             costo:3, req:'A2',  ico:'🔥',
-       desc:'Nelle doppie senza priorità assegnata, il punto è tuo.' },
-  D1:{ ramo:'difesa',  nome:'Parata di misura',  costo:2, req:null,  ico:'⛨',
-       desc:'La parata ferma l’attacco +8%.' },
-  D2:{ ramo:'difesa',  nome:'Guardia di ferro',  costo:2, req:'D1',  ico:'⚙',
-       desc:'La presa di ferro cattura la finta +12%.' },
-  D3:{ ramo:'difesa',  nome:'Ripresa d’anticipo',costo:3, req:'D2',  ico:'↺',
-       desc:'Da scoperto: parata in extremis e fuga +15%.' },
-  M1:{ ramo:'mente',   nome:'Respiro profondo',  costo:2, req:null,  ico:'💨',
-       desc:'Il respiro recupera 46 di pressione invece di 34.' },
-  M2:{ ramo:'mente',   nome:'Terzo respiro',     costo:2, req:'M1',  ico:'🌬',
-       desc:'3 respiri per assalto invece di 2.' },
-  M3:{ ramo:'mente',   nome:'Occhio lungo',      costo:3, req:'M2',  ico:'👁',
-       desc:'I tell restano visibili anche sotto pressione alta.' }
+  A1:perk('A1','attacco',2,null,'➹'),
+  A2:perk('A2','attacco',2,'A1','⚡'),
+  A3:perk('A3','attacco',3,'A2','🔥'),
+  D1:perk('D1','difesa',2,null,'⛨'),
+  D2:perk('D2','difesa',2,'D1','⚙'),
+  D3:perk('D3','difesa',3,'D2','↺'),
+  M1:perk('M1','mente',2,null,'💨'),
+  M2:perk('M2','mente',2,'M1','🌬'),
+  M3:perk('M3','mente',3,'M2','👁')
 };
 export const BRANCHES=[
-  { id:'attacco', nome:'Attacco', ico:'⚔',  perks:['A1','A2','A3'] },
-  { id:'difesa',  nome:'Difesa',  ico:'⛨',  perks:['D1','D2','D3'] },
-  { id:'mente',   nome:'Mente',   ico:'◉',  perks:['M1','M2','M3'] }
+  { id:'attacco', get nome(){return t('branch.attacco')}, ico:'⚔',  perks:['A1','A2','A3'] },
+  { id:'difesa',  get nome(){return t('branch.difesa')},  ico:'⛨',  perks:['D1','D2','D3'] },
+  { id:'mente',   get nome(){return t('branch.mente')},   ico:'◉',  perks:['M1','M2','M3'] }
 ];
 
 /* soglie stat: bonus automatici e nominati */
+const thr=(stat,at)=>({ at,
+  get nome(){return t('thr.'+stat+'.'+at+'.nome')}, get desc(){return t('thr.'+stat+'.'+at+'.desc')} });
 export const THRESHOLDS={
-  vel:[ {at:5, nome:'Scatto',          desc:'nel doppio passo avanti alla pari, l’iniziativa è tua'},
-        {at:8, nome:'Gambe di molla',  desc:'marcia e frecciata +8%'} ],
-  tec:[ {at:5, nome:'Punta precisa',   desc:'fuori bersaglio dimezzato'},
-        {at:8, nome:'Mano di velluto', desc:'finte +5%'} ],
-  rif:[ {at:5, nome:'Occhio pronto',   desc:'controtempo +6%'},
-        {at:8, nome:'Riflessi felini', desc:'parate +5%'} ],
-  con:[ {at:5, nome:'Calma di sala',   desc:'pressione subita −10%'},
-        {at:8, nome:'Ghiaccio',        desc:'vai in affanno a 80 di pressione, non a 70'} ]
+  vel:[ thr('vel',5), thr('vel',8) ],
+  tec:[ thr('tec',5), thr('tec',8) ],
+  rif:[ thr('rif',5), thr('rif',8) ],
+  con:[ thr('con',5), thr('con',8) ]
 };
 
 export function hasPerk(id){ return !!G.perks[id]; }
@@ -52,14 +46,38 @@ export function canBuy(id){
 export function buyPerk(id){
   if(!canBuy(id)) return false;
   G.pts-=PERKS[id].costo; G.perks[id]=true;
+  emit('perk:bought',{id}); emit('pts:spent',{n:PERKS[id].costo,src:'perk'});
   return true;
 }
-/* +1 stat (costo 1). Ritorna la soglia appena varcata (per il banner) o null. */
+/* costo ◆ del punto stat che porta al valore `next` (curva: 1 fino a 8, poi 2 e 3, cap 10) */
+export function statCost(next){
+  const E=BALANCE.ECON;
+  return next<=8?E.STAT_BASE:next===9?E.STAT_9:E.STAT_10;
+}
+/* +1 stat (costo a curva). Ritorna la soglia appena varcata (per il banner) o null. */
 export function buyStat(k){
-  if(G.pts<1) return {ok:false};
-  G.pts--; G.stats[k]++;
+  if(G.stats[k]>=BALANCE.ECON.STAT_CAP) return {ok:false,cap:true};
+  const cost=statCost(G.stats[k]+1);
+  if(G.pts<cost) return {ok:false};
+  G.pts-=cost; G.stats[k]++;
+  emit('stat:raised',{stat:k,val:G.stats[k]}); emit('pts:spent',{n:cost,src:'stat'});
   const cross=(THRESHOLDS[k]||[]).find(t=>t.at===G.stats[k])||null;
   return {ok:true, cross};
+}
+/* respec: rimborsa tutti i punti stat sopra il 3 al valore nominale, meno la tassa.
+   I perk NON si respeccano: sono identità. */
+export function respecRefund(){
+  let refund=0;
+  for(const k of ['vel','tec','rif','con']) for(let v=4;v<=G.stats[k];v++) refund+=statCost(v);
+  return refund;
+}
+export function respecStats(){
+  const refund=respecRefund(), net=refund-BALANCE.ECON.RESPEC_COST;
+  if(net<=0) return {ok:false};
+  G.stats={vel:3,tec:3,rif:3,con:3};
+  G.pts+=net;
+  emit('pts:spent',{n:BALANCE.ECON.RESPEC_COST,src:'respec'});
+  return {ok:true, net};
 }
 
 /* ---------- modificatori consultati da combat.js (solo side 0) ---------- */

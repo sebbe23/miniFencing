@@ -9,7 +9,8 @@ const doc=new DOMParser().parseFromString(await (await fetch('../index.html')).t
 document.body.appendChild(doc.getElementById('app'));
 const { G, resetCareer } = await import('../js/state.js');
 const { newBracket } = await import('../js/career.js');
-const { show, refreshHub, openBracket, openCareer, openSummary } = await import('../js/ui.js');
+const { show, refreshHub, openBracket, openCareer, openSummary, openTrophies } = await import('../js/ui.js');
+const meta = await import('../js/meta.js');
 const { openSchool } = await import('../js/school.js');
 const { openLessons } = await import('../js/tutorial.js');
 const scenes = await import('../js/scenes.js');
@@ -26,6 +27,13 @@ else if(s==='bracket'){ G.circuit=1; newBracket(); G.bracket.round=1; G.bracket.
 else if(s==='career'){ G.circuit=1; G.tourn=1; G.rival={arch:'vet',nome:'H. Yamamoto',pal:null}; openCareer(); }
 else if(s==='school'){ G.pts=5; G.stats.vel=5; G.perks={A1:true}; openSchool(null); }
 else if(s==='lessons'){ G.tier=1; G.lessons={cap1:true,cap2:true}; openLessons(); }
+else if(s==='shop'){ meta.loadMeta(); G.meta.gems=120; G.meta.owned={suit_bordeaux:true};
+  (await import('../js/shop.js')).openShop(); }
+else if(s==='trophies'){ meta.loadMeta();
+  G.counters={'bout.won':12,'tourn.won':3,'touch.for':60,'touch.for.act.PR':14,'bout.perfect':2,'bout.won.fioretto':5};
+  G.meta.ach={first_win:1,first_rip:1,first_tourn:1,'wins.0':1,'titles.0':1,'perfect.0':1,win_foil:1};
+  G.meta.wk={week:'2026-W28',counts:{'bout.won':2,'touch.for.act.PR':5},claimed:{}};
+  openTrophies(); }
 else if(s==='summary'){
   openSummary({won:true,tournamentWon:false,score:[5,3],opp:{arch:'agg',nome:'Brando Ferri'},
     log:[{aL:'AT',aR:'HS',tL:true,tR:false},{aL:'FA',aR:'PR',tL:true,tR:false},{aL:'HS',aR:'AT',tL:false,tR:true},
