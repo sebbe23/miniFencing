@@ -9,6 +9,7 @@ import { PERKS, BRANCHES, THRESHOLDS, hasPerk, canBuy, buyPerk, buyStat,
          statCost, respecStats, respecRefund,
          bonus, pressDealtMul, breatheAmount, breatheCount, furiaPrio, tellAlways } from './perks.js';
 import { show, refreshHub, openBracket, openVictory, askConfirm, STAT_NAMES, STAT_DESC } from './ui.js';
+import { openSeason } from './season.js';
 import { saveGame } from './save.js';
 import { sfx } from './audio.js';
 import { t } from './i18n/index.js';
@@ -164,6 +165,7 @@ export function renderSchool(afterWin,fx){
   doneBtn.onclick=()=>{
     saveGame();
     if(afterWin&&afterWin.tournamentWon){ const kind=advanceCareer(); saveGame(); openVictory(kind); }
+    else if(afterWin&&afterWin.season) openSeason();
     else if(afterWin) openBracket();
     else { show('scrHub'); refreshHub(); }
   };

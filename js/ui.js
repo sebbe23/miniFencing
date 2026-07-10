@@ -23,6 +23,7 @@ import { weeklyObjectives } from './weekly.js';
 import { saveMeta } from './meta.js';
 import { dailyDone, dailyLabel } from './daily.js';
 import { openEndless, endlessUnlocked } from './endless.js';
+import { openSeason } from './season.js';
 import { emit } from './events.js';
 
 export function show(id){
@@ -193,7 +194,7 @@ export function openCareer(){
       (n.state==='current'?' <span class="small" style="color:var(--brass)">'+t('career.tapHint')+'</span>':'')+
       '<br><span class="small">'+info+'</span>'+
       (tags.length?'<br><span class="small ctag">'+tags.join(' · ')+'</span>':'')+'</span>';
-    if(n.state==='current') div.onclick=()=>openBracket();
+    if(n.state==='current') div.onclick=()=>n.elite?openSeason():openBracket();
     map.appendChild(div);
   }
   show('scrCareer');
@@ -230,6 +231,8 @@ export function openSummary(sum){
   else if(sum.endless) subTag=' · '+t('endless.matchTag',{n:sum.n})+
     (sum.kind!=='norm'?' ('+t(sum.kind==='boss'?'endless.kindBoss':'endless.kindMini')+')':'')+
     (sum.won?'':' · '+t('endless.backTo',{n:sum.endlessBack||0}));
+  else if(sum.season) subTag=' · '+t('season.tag',{delta:(sum.prDelta>=0?'+':'')+sum.prDelta})+
+    (sum.won?t('sum.ptsTag',{n:BALANCE.LEVELUP_PTS}):'');
   else if(sum.won) subTag=t('sum.ptsTag',{n:BALANCE.LEVELUP_PTS});
   document.getElementById('sumSub').textContent=t('sum.vs',{name:sum.opp.nome,arch:ARCH[sum.opp.arch].nome})+subTag;
   const used={}, made={}, taken={}; let hes=0;
@@ -259,6 +262,7 @@ export function openSummary(sum){
     if(sum.spar){ openSparring(); return; }
     if(sum.endless){ openEndless(); return; }
     if(sum.daily){ show('scrHub'); refreshHub(); return; }
+    if(sum.season){ if(sum.won){ openSchool({season:true}); } else openSeason(); return; }
     if(sum.won) openSchool({tournamentWon:sum.tournamentWon});
     else { show('scrHub'); refreshHub();
       document.getElementById('hubSub').textContent=t('hub.lostSub',{rival:sum.opp.rival?sum.opp.nome:null,score:sum.score.join('–')}); }
@@ -266,6 +270,16 @@ export function openSummary(sum){
   /* checkpoint superato in Pedana infinita: ricompensa A SCELTA, ◆ o ✦ */
   const chBox=document.getElementById('sumChoice'), goBtn=document.getElementById('btnSumGo');
   chBox.hidden=true; chBox.innerHTML=''; goBtn.style.display='';
+  /* eventi di stagione: corona e chiusura (solo informativi) */
+  if(sum.crown||sum.seasonEnd){
+    chBox.hidden=false;
+    let sh='';
+    if(sum.crown) sh+='<div class="small"><b style="color:var(--yellow)">'+t('season.crownLine',{n:sum.crown.pts,g:sum.crown.gems})+'</b></div>';
+    if(sum.seasonEnd) sh+='<div class="small" style="margin-top:4px"><b style="color:var(--brass)">'+
+      t('season.endTitle',{n:sum.seasonEnd.num})+'</b><br>'+
+      t('season.endLine',{rank:sum.seasonEnd.rank,div:t('season.div.'+sum.seasonEnd.div),n:sum.seasonEnd.pts,g:sum.seasonEnd.gems})+'</div>';
+    chBox.innerHTML=sh;
+  }
   if(sum.choice){
     goBtn.style.display='none'; chBox.hidden=false;
     chBox.innerHTML='<div class="small" style="margin-bottom:6px"><b style="color:var(--brass)">'+
@@ -403,7 +417,9 @@ export function openStats(){
   if(G.palmares.length){
     html+='<h3 style="margin-top:8px">'+t('prof.palmares')+'</h3>';
     for(const p of G.palmares.slice().reverse())
-      html+='<div class="small">'+t('prof.palmaresLine',{where:p.elite?t('prof.eliteCircuit'):CIRCUITS[p.c].nome,vs:p.vs,score:p.score})+'</div>';
+      html+='<div class="small">'+(p.season
+        ? t('prof.palmaresSeason',{n:p.season,rank:p.rank,r:p.r})
+        : t('prof.palmaresLine',{where:p.elite?t('prof.eliteCircuit'):CIRCUITS[p.c].nome,vs:p.vs,score:p.score}))+'</div>';
   }
   document.getElementById('stBody').innerHTML=html;
   show('scrStats');

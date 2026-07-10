@@ -10,6 +10,7 @@ import { WEAPONS } from './data.js';
 import { newBout } from './combat.js';
 import { show } from './ui.js';
 import { drawFencer } from './sprites.js';
+import { makeGhost } from './aimodel.js';
 import { t } from './i18n/index.js';
 
 export const SPAR_LEVELS=[
@@ -27,6 +28,14 @@ export function startSpar(archId, lvlId){
   const lvl=SPAR_LEVELS.find(l=>l.id===(lvlId||sparLevel))||SPAR_LEVELS[1];
   newBout({arch:archId, nome:OPP_NAMES[archId][0], pal:a.pal, diff:sparDiff(lvl.d), spar:true});
 }
+/* «Sfida il tuo fantasma»: il tuo profilo (F3) come avversario — PvP asincrono a zero netcode */
+export const ghostReady=()=>G.profile&&G.profile.n>=20;
+export function startGhostSpar(){
+  if(!ghostReady()) return;
+  const lvl=SPAR_LEVELS.find(l=>l.id===sparLevel)||SPAR_LEVELS[1];
+  newBout({arch:'spe', archObj:makeGhost(G.profile,{arma:G.weapon,pal:ARCH.spe.pal}),
+    nome:t('endless.mirrorName',{name:G.name}), pal:ARCH.spe.pal, diff:sparDiff(lvl.d), spar:true});
+}
 
 export function openSparring(){
   const seg=document.getElementById('sparLvls'); seg.innerHTML='';
@@ -37,6 +46,25 @@ export function openSparring(){
     seg.appendChild(b);
   }
   const list=document.getElementById('sparList'); list.innerHTML='';
+  /* il fantasma in cima: disponibile appena il profilo ha abbastanza tempi */
+  const gcard=document.createElement('div'); gcard.className='card acard';
+  const gmini=document.createElement('canvas'); gmini.width=36; gmini.height=48;
+  const gmc=gmini.getContext('2d'); gmc.fillStyle='#10122a'; gmc.fillRect(0,0,36,48);
+  gmc.save(); gmc.scale(0.5,0.5);
+  drawFencer(gmc,34,92,-1, ghostReady()?ARCH.spe.pal:{suit:'#222633',trim:'#2e3344',mask:'#262b3c'},'guard',0);
+  gmc.restore();
+  const ginfo=document.createElement('div'); ginfo.style.flex='1';
+  gcard.appendChild(gmini); gcard.appendChild(ginfo);
+  if(ghostReady()){
+    ginfo.innerHTML='<h3>'+t('spar.ghost')+'</h3><div class="small">'+t('spar.ghostDesc')+'</div>';
+    const gb=document.createElement('button');
+    gb.textContent=t('spar.go'); gb.style.flex='none'; gb.style.alignSelf='center';
+    gb.onclick=()=>startGhostSpar();
+    gcard.appendChild(gb);
+  } else {
+    ginfo.innerHTML='<h3>'+t('spar.ghost')+'</h3><div class="small">'+t('spar.ghostLocked')+'</div>';
+  }
+  list.appendChild(gcard);
   let any=false;
   for(const id of Object.keys(ARCH)){
     const a=ARCH[id], beaten=!!G.defeated[id];

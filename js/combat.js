@@ -10,6 +10,8 @@ import { G } from './state.js';
 import { aiChoose, oppStats } from './ai.js';
 import { newModel, carryFor, carryPut, ctxKeyOf } from './aimodel.js';
 import { applyMuts, hasMut } from './mutators.js';
+import { seasonResult } from './season.js';
+import { saveMeta } from './meta.js';
 import { show, setVerdict, refreshBoutUI, openSummary } from './ui.js';
 import { saveGame } from './save.js';
 import { sfx, heartbeat, music } from './audio.js';
@@ -43,6 +45,10 @@ export function newBout(opp){
     verdict:'', round:0
   };
   applyMuts(G.bout);   // regole speciali (stoccate, convenzione, pedana corta)
+  // i mutatori visti almeno una volta entrano nel glossario
+  let mutNew=false;
+  for(const m of G.bout.muts){ if(!G.meta.mutSeen[m]){ G.meta.mutSeen[m]=true; mutNew=true; } }
+  if(mutNew) saveMeta();
   seedStream('bout',seed); useStream('bout');
   G.seedLog.push(seed); if(G.seedLog.length>20) G.seedLog.shift();
   emit('bout:start',{arch:opp.arch,weapon:G.weapon,seed,spar:!!opp.spar});
@@ -356,6 +362,21 @@ export function endBout(){
         emit('pts:earned',{n:D.pts,src:'daily'});
       }
     }
+    G.bout=null; saveGame(); openSummary(sum); return;
+  }
+  if(b.opp.season){
+    // stagione élite: Elo, roster simulato, eventuale corona/chiusura (season.js)
+    sum.season=true;
+    if(won){
+      G.defeated[b.opp.arch]=true;
+      G.streak++; if(G.streak>G.bestStreak)G.bestStreak=G.streak;
+      G.wins++;
+      G.pts+=BALANCE.LEVELUP_PTS; emit('pts:earned',{n:BALANCE.LEVELUP_PTS,src:'match'});
+    } else { G.streak=0; G.losses++; }
+    const res=seasonResult(won,b.opp);
+    sum.prDelta=res.delta;
+    if(res.crown) sum.crown=res.crown;
+    if(res.end) sum.seasonEnd=res.end;
     G.bout=null; saveGame(); openSummary(sum); return;
   }
   if(b.opp.endless){

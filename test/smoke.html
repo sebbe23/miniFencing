@@ -179,6 +179,44 @@ try{
   ok('endless: bloccata senza titolo mondiale', (G.elite=false, endless.endlessUnlocked()===false));
   localStorage.clear();
 
+  // --- F7: stagione élite (unit) ---
+  const season=await import('../js/season.js');
+  const ros1=season.makeRoster(42), ros2=season.makeRoster(42), ros3=season.makeRoster(43);
+  ok('stagione: roster deterministico dal seed (19 NPC)', ros1.length===19
+     && JSON.stringify(ros1)===JSON.stringify(ros2) && JSON.stringify(ros1)!==JSON.stringify(ros3));
+  ok('stagione: divisioni per bande di rating', season.division(1000)==='bronzo'&&season.division(1150)==='argento'
+     &&season.division(1300)==='oro'&&season.division(1450)==='maestro');
+  rc0('fioretto','SeasonTest'); G.elite=true; G.titles=7;
+  const sea=season.ensureSeason();
+  ok('stagione: creata al primo accesso élite (rating dai titoli)', sea.num===1&&sea.m===0
+     &&sea.roster.length===19&&sea.rating===BALANCE.SEASON.BASE+7*12);
+  const seaCopy=JSON.parse(JSON.stringify(sea));
+  const rosPre=JSON.stringify(sea.roster);
+  season.simNpcRound(sea); season.simNpcRound(seaCopy);
+  ok('stagione: round NPC deterministico da (seed, incontro)', JSON.stringify(sea.roster)===JSON.stringify(seaCopy.roster)
+     &&JSON.stringify(sea.roster)!==rosPre);
+  sea.m=0; const sm0=season.seasonMuts(sea);
+  sea.m=5; const sm5a=season.seasonMuts(sea), sm5b=season.seasonMuts(sea);
+  ok('stagione: regola speciale per slice (prima pulita, poi stabile)', sm0.length===0&&sm5a.length===1&&sm5a[0]===sm5b[0]);
+  sea.m=1;
+  let nearOk=true, camSeen=false;
+  for(let i=0;i<12;i++){ const o=season.seasonOpp(); if(o.arch==='cam')camSeen=true; if(Math.abs(o.r-sea.rating)>250)nearOk=false; }
+  ok('stagione: avversari vicini al rating, mai il Campione sotto Maestro', nearOk&&!camSeen);
+  const sr0=sea.rating, sm1=sea.m;
+  const sres=season.seasonResult(true,{arch:'agg',r:sea.rating,idx:0,season:true});
+  ok('stagione: Elo simmetrico (vittoria alla pari ≈ +K/2)', sres.delta===Math.round(BALANCE.SEASON.K*0.5)
+     &&sea.rating===sr0+sres.delta&&sea.m===sm1+1);
+  sea.rating=1450;
+  const sresC=season.seasonResult(true,{arch:'cam',r:BALANCE.SEASON.CAM,idx:-1,season:true});
+  ok('stagione: corona una tantum con premi', sea.crowned===true&&!!sresC.crown&&(G.meta.crowns||0)===1);
+  sea.m=BALANCE.SEASON.LEN-1;
+  const spp=G.pts, sgg=G.meta.gems||0;
+  const sresE=season.seasonResult(true,{arch:'agg',r:sea.rating,idx:1,season:true});
+  ok('stagione: chiusura → premi divisione, palmarès, soft reset e stagione 2', !!sresE.end&&G.season.num===2&&G.season.m===0
+     &&G.pts>spp&&(G.meta.gems||0)>sgg&&G.palmares.some(p=>p.season===1)&&G.season.crowned===false);
+  G.elite=false; G.season=null; G.titles=0;   // ripulisce lo stato per i test successivi
+  localStorage.clear();
+
   // Casi di test della convenzione documentati nella MATRIX
   ok('AT|PF → D:R (presa di ferro ha priorità)', cellFor('AT','PF').code==='D:R' && !cellFor('AT','PF').flip);
   ok('FA|PR → cella contesa finta_L', cellFor('FA','PR').code==='C:finta_L');
@@ -291,7 +329,7 @@ try{
   ok('migrazione v1: caricabile (da chiave legacy)', save.loadGame('spada')===true);
   ok('rebrand: save migrato sulla chiave nuova, legacy rimossa (copia-verifica)', localStorage.getItem('minifencing.save.spada')!==null && localStorage.getItem('toccata.save.spada')===null);
   save.saveGame();
-  ok('rebrand: saveGame scrive la chiave nuova in v5', JSON.parse(localStorage.getItem('minifencing.save.spada')).version===5);
+  ok('rebrand: saveGame scrive la chiave nuova in v6', JSON.parse(localStorage.getItem('minifencing.save.spada')).version===6);
   ok('migrazione v1: pendingPts→pts, lessonDone→cap1', G.pts===2 && G.lessons.cap1===true && G.perks && Object.keys(G.perks).length===0);
   ok('migrazione v1: archivio esteso al Campione', !!G.archive.cam && G.archive.agg.obs===9);
   ok('backfill defeated da save pre-sparring (obs≥soglia)', G.defeated.agg===true && Object.keys(G.sparRewarded).length===0 && G.palmares.length===0);
@@ -534,6 +572,46 @@ try{
   G.bout=null; ui.show('scrHub');
   localStorage.clear();
 
+  // --- F7: flusso stagione in pedana e nodo élite della mappa ---
+  resetCareer('fioretto','SeaFlow'); G.elite=true; G.titles=7;
+  season.ensureSeason();
+  G.bout={score:[5,3],log:[{aL:'AT',aR:'HS',tL:true,tR:false}],opp:{arch:'agg',nome:'S1',season:true,r:G.season.rating,idx:0}};
+  combat.endBout();
+  ok('stagione: vittoria → riepilogo, incontro avanzato, +2◆', G.screen==='scrSummary'&&G.season.m===1&&G.pts===2);
+  document.getElementById('btnSumGo').onclick();
+  ok('stagione: vittoria → scuola', G.screen==='scrSchool');
+  document.getElementById('btnSchDone').onclick();
+  ok('stagione: dalla scuola alla classifica', G.screen==='scrSeason'
+     &&document.getElementById('seaTable').innerHTML.includes('searow')
+     &&document.getElementById('seaTable').innerHTML.includes('▶'));
+  ui.openCareer();
+  const eliteNode=[...document.querySelectorAll('#carMap .cnode')].find(n=>n.classList.contains('elite'));
+  eliteNode.onclick();
+  ok('mappa carriera: il nodo élite apre la stagione', G.screen==='scrSeason');
+  G.bout={score:[1,5],log:[{aL:'AT',aR:'PR',tL:false,tR:true}],opp:{arch:'agg',nome:'S2',season:true,r:G.season.rating,idx:0}};
+  combat.endBout();
+  document.getElementById('btnSumGo').onclick();
+  ok('stagione: sconfitta → direttamente in classifica', G.screen==='scrSeason');
+  localStorage.clear();
+
+  // --- glossario: i mutatori si schedano solo dopo averli visti ---
+  G.meta.mutSeen={};
+  tut.openGlossary();
+  ok('glossario: regole speciali tutte da scoprire', (document.getElementById('glossBody').innerHTML.match(/🔒 \?\?\?/g)||[]).length===6);
+  G.meta.mutSeen={nebbia:true,corta:true};
+  tut.openGlossary();
+  const glossHtml=document.getElementById('glossBody').innerHTML;
+  ok('glossario: i mutatori visti compaiono con nome e descrizione', (glossHtml.match(/🔒 \?\?\?/g)||[]).length===4
+     && glossHtml.includes('NEBBIA'));
+  tut.closeGlossary();
+  // vedere un mutatore in pedana lo sblocca
+  G.meta.mutSeen={};
+  resetCareer('fioretto','MutSeen');
+  combat.newBout({arch:'agg',nome:'M',pal:ARCH.agg.pal,diff:1,spar:true,muts:['nebbia']});
+  ok('mutatore incontrato in pedana → schedato nel glossario', G.meta.mutSeen.nebbia===true);
+  G.bout=null; ui.show('scrHub');
+  localStorage.clear();
+
   // --- sparring: ramo dedicato in endBout + sala sparring ---
   const spar=await import('../js/sparring.js');
   resetCareer('fioretto','SparTest');
@@ -560,7 +638,7 @@ try{
   ok('sparring rivinto: nessun doppio premio', G.pts===p0+1 && G.wins===w0);
   spar.openSparring();
   const sparCards=[...document.getElementById('sparList').children];
-  ok('sala sparring: 11 schede, sfidabile solo il battuto, 3 livelli', G.screen==='scrSpar' && sparCards.length===11
+  ok('sala sparring: 12 schede (fantasma + 11 archetipi), sfidabile solo il battuto', G.screen==='scrSpar' && sparCards.length===12
      && sparCards.filter(c=>c.querySelector('button')).length===1 && document.getElementById('sparLvls').children.length===3);
   save.saveGame();
   resetCareer('fioretto','Nuovo');

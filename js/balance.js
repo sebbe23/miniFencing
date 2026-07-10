@@ -55,7 +55,20 @@ export const BALANCE = {
       miniPts: 1, miniGems: 8,                // mini-boss (ogni 5): scelta ◆ o ✦
       bossPts: 2, bossGems: 20 }              // boss (ogni 10): scelta ◆ o ✦
   },
-  MUT_PESANTE: 1.5   // mutatore «Ferro pesante»: pressione ×1.5
+  MUT_PESANTE: 1.5,  // mutatore «Ferro pesante»: pressione ×1.5
+  /* --- STAGIONE ÉLITE (F7): Elo-lite, roster NPC vivo, divisioni --- */
+  SEASON: {
+    LEN: 16,                       // incontri per stagione (a conteggio, non a calendario)
+    K: 40, K_NPC: 16,              // K-factor del giocatore (alto: 16 match) e delle simulazioni NPC
+    BASE: 1000,                    // rating di partenza / centro del soft reset
+    DIV: [1100, 1250, 1400],       // soglie divisioni: Argento / Oro / Maestro
+    CAM: 1650,                     // rating fisso del Campione (accetta solo da Maestro)
+    NPC_LO: 960, NPC_HI: 1520,     // spread del roster (19 NPC + Campione)
+    DIFF_A: 3, DIFF_R0: 900, DIFF_B: 70,   // difficoltà = A + (rating−R0)/B
+    MUT_EVERY: 4,                  // una regola speciale ogni 4 incontri (slice deterministica)
+    REWARD: { bronzo:[2,20], argento:[3,45], oro:[5,80], maestro:[7,120] },  // fine stagione: [◆,✦]
+    CROWN: { pts:3, gems:30 }      // battere il Campione in stagione
+  }
 };
 import { rndStream } from './rng.js';
 export const rnd = rndStream;   // gameplay: stream con seed ('bout' in pedana, 'gen' altrove)

@@ -10,6 +10,7 @@ import { saveGame } from './save.js';
 import { emit } from './events.js';
 import { breatheCount } from './perks.js';
 import { sfx } from './audio.js';
+import { MUTS, mutIco } from './mutators.js';
 import { t } from './i18n/index.js';
 
 const MAESTRO={ id:'maestro', get nome(){return t('less.maestro')}, arma:null, tellActs:[], tell:null, base:()=>({HS:1}) };
@@ -184,6 +185,13 @@ export function openGlossary(){
   html+=row(t('gloss.readTell'))+row(t('gloss.readPress'));
   html+='<h3 style="margin-top:10px">'+t('gloss.growHead')+'</h3>';
   html+=row(t('gloss.growPts'))+row(t('gloss.growThr'));
+  /* regole speciali: schedate solo dopo averle incontrate in pedana */
+  html+='<h3 style="margin-top:10px">'+t('gloss.mutsHead')+'</h3>';
+  for(const m of MUTS){
+    html+=row(G.meta.mutSeen[m.id]
+      ? '<b style="color:var(--ink)">'+mutIco(m.id)+' '+t('mut.'+m.id).toUpperCase()+'</b> — '+t('mut.'+m.id+'.desc')
+      : '<b style="color:var(--dim)">🔒 ???</b> — '+t('gloss.mutUnknown'));
+  }
   body.innerHTML=html;
   if(G.bout) G.bout.pauseAt=performance.now();
   show('scrGloss');

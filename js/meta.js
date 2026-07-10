@@ -9,7 +9,7 @@ import { G } from './state.js';
 const KEY='minifencing.meta';
 const VERSION=2;   // v2: gems ✦ + owned (negozio) + wk.spar/wk.train (rubinetti settimanali)
 
-export function emptyMeta(){ return { v:VERSION, ach:{}, wpnTourn:{}, gems:0, owned:{}, wk:{week:null,counts:{},claimed:{},spar:{},train:0} }; }
+export function emptyMeta(){ return { v:VERSION, ach:{}, wpnTourn:{}, gems:0, owned:{}, mutSeen:{}, wk:{week:null,counts:{},claimed:{},spar:{},train:0} }; }
 
 export function loadMeta(){
   try{
@@ -21,6 +21,7 @@ export function loadMeta(){
     if(!G.meta.ach) G.meta.ach={};
     if(!G.meta.wpnTourn) G.meta.wpnTourn={};
     if(!G.meta.owned) G.meta.owned={};
+    if(!G.meta.mutSeen) G.meta.mutSeen={};
     if(typeof G.meta.gems!=='number') G.meta.gems=0;
     G.meta.v=VERSION;
   }catch(e){ G.meta=emptyMeta(); }

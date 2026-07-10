@@ -6,7 +6,7 @@ import { G, emptyArchive } from './state.js';
 
 const PREFIX='minifencing.save.';
 const LEGACY_PREFIX='toccata.save.';   // pre-rebrand: migrata al primo accesso (copia-verifica), poi rimossa
-const VERSION=5;   // v5: endless+daily · v4: aimem+profile · v3: counters+seedLog · v2: pts/perks/lessons/trainPassed (da v1: pendingPts→pts)
+const VERSION=6;   // v6: season · v5: endless+daily · v4: aimem+profile · v3: counters+seedLog · v2: pts/perks/lessons/trainPassed (da v1)
 const SLOT_WEAPONS=['fioretto','spada','sciabola'];
 
 export function saveGame(){
@@ -23,7 +23,7 @@ export function saveGame(){
     streak:G.streak, bestStreak:G.bestStreak, appearance:G.appearance,
     counters:G.counters, seedLog:G.seedLog,
     aimem:G.aimem, profile:G.profile,
-    endless:G.endless, daily:G.daily
+    endless:G.endless, daily:G.daily, season:G.season
   };
   try{ localStorage.setItem(PREFIX+G.weapon, JSON.stringify(s)); }catch(e){ /* storage pieno o negato: si gioca senza save */ }
 }
@@ -52,6 +52,7 @@ export function loadGame(weapon){
   G.aimem=s.aimem||{}; G.profile=s.profile&&s.profile.trans?s.profile:{trans:{},n:0};   // v4
   G.endless=s.endless||{streak:0,checkpoint:0,best:0};                                   // v5
   G.daily=s.daily||{day:null,won:false,plays:0};
+  G.season=s.season||null;                                                               // v6 (i vecchi élite entrano in stagione 1 al primo accesso)
   G.counters=s.counters||backfillCounters(s);   // v3: pre-esistenti derivati dai totali
   G.seedLog=s.seedLog||[];
   G.appearance=Object.assign({suit:null,mask:null,blade:null,glove:null,deco:null,title:null}, s.appearance||{});
