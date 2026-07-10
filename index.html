@@ -86,7 +86,6 @@
         <div class="hubPanelHead"><h3 data-i18n="hub.athlete">Atleta</h3><button class="ovlClose ghost">✕</button></div>
         <div class="menu">
           <button id="btnSchool"><span data-i18n="hub.school">🎖 Abilità</span> <span id="hubPts" class="ptsBadge"></span></button>
-          <button id="btnTrophies" data-i18n="hub.trophies">🏅 Trofei</button>
           <button id="btnStats" data-i18n="hub.profile">📋 Scheda tiratore</button>
           <button id="btnHubCustom" data-i18n="hub.customize">🎽 Personalizza</button>
         </div>
@@ -98,6 +97,7 @@
         <div class="menu">
           <button id="btnGloss" data-i18n="hub.glossary">📖 Glossario di sala</button>
           <button id="btnArchive" data-i18n="hub.archive">📓 Archivio tecnico</button>
+          <button id="btnTrophies" data-i18n="hub.trophies">🏅 Trofei</button>
         </div>
       </div>
     </div>
@@ -235,6 +235,16 @@
     <div><div class="eyebrow" data-i18n="gloss.eyebrow">Glossario di sala</div><h2 style="font-size:18px" data-i18n="gloss.title">Regole e azioni</h2></div>
     <div class="card" id="glossBody"></div>
     <button id="btnGlossBack" class="ghost" data-i18n="gloss.back">← Indietro</button>
+  </section>
+
+  <!-- ============ STAGIONE ÉLITE ============ -->
+  <section id="scrSeason" class="screen">
+    <div><div class="eyebrow" data-i18n="season.eyebrow">Stagione élite</div><h2 style="font-size:18px" id="seaTitle"></h2>
+    <div class="small" id="seaSub"></div></div>
+    <div class="card" id="seaMut" hidden></div>
+    <div class="card" id="seaTable"></div>
+    <button id="btnSeasonGo" class="primary" data-i18n="season.go">In pedana ▶</button>
+    <button id="btnSeasonBack" class="ghost" data-i18n="endless.back">← Sala d'armi</button>
   </section>
 
   <!-- ============ PEDANA INFINITA ============ -->

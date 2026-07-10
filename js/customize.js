@@ -51,7 +51,9 @@ export const TITLES=[
   ttl('t_naz',()=>G.circuit>=2||G.elite,'cust.req.circNaz'),
   ttl('t_mondo',()=>G.elite,'cust.req.world'),
   ttl('t_spar',()=>nSparWins()>=4,'cust.req.spar4'),
-  ttl('t_serie',()=>G.bestStreak>=8,'cust.req.streak8')
+  ttl('t_serie',()=>G.bestStreak>=8,'cust.req.streak8'),
+  ttl('t_corona',()=>(G.meta.crowns||0)>=1,'cust.req.crown'),
+  ttl('t_stagione',()=>(G.meta.seasonOro||0)>=1,'cust.req.seasonOro')
 ];
 
 const TIPI=[ {k:'suit'}, {k:'mask'}, {k:'blade'}, {k:'glove'}, {k:'deco'} ];

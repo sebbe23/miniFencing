@@ -31,9 +31,10 @@ export const G = {
   profile:{trans:{},n:0},      // profilo del giocatore per arma → fantasma (F3/F7, hook online)
   endless:{streak:0,checkpoint:0,best:0},   // pedana infinita (F6)
   daily:{day:null,won:false,plays:0},       // sfida del giorno (F6)
+  season:null,                              // stagione élite (F7): {num,seed,m,rating,roster,crowned}
   counters:{},                 // contatori piatti (track.js): base per achievement/settimanali/ghost
   seedLog:[],                  // seed degli ultimi assalti (replay/verifica)
-  meta:{ v:2, ach:{}, wpnTourn:{}, gems:0, owned:{}, wk:{week:null,counts:{},claimed:{},spar:{},train:0} }, // GLOBALE fra gli slot (meta.js), non azzerato da resetCareer
+  meta:{ v:2, ach:{}, wpnTourn:{}, gems:0, owned:{}, mutSeen:{}, wk:{week:null,counts:{},claimed:{},spar:{},train:0} }, // GLOBALE fra gli slot (meta.js), non azzerato da resetCareer
   options:{ music:true, sfx:true, vibra:true },
   lessonDone:false,
   bout:null, train:null
@@ -50,6 +51,7 @@ export function resetCareer(weapon,name){
   G.aimem={}; G.profile={trans:{},n:0};
   G.endless={streak:0,checkpoint:0,best:0};
   G.daily={day:null,won:false,plays:0};
+  G.season=null;
   G.counters={}; G.seedLog=[];
   G.defeated={}; G.sparRewarded={}; G.palmares=[];
   G.streak=0; G.bestStreak=0;

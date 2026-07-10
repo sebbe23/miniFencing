@@ -16,6 +16,7 @@ import { initAchievements } from './achievements.js';
 import { openShop } from './shop.js';
 import { startDaily } from './daily.js';
 import { openEndless, startEndless, endlessUnlocked } from './endless.js';
+import { startSeasonMatch } from './season.js';
 import { unlock, sfx, music } from './audio.js';
 import { startLesson, abortLesson, openLessons, openGlossary, closeGlossary } from './tutorial.js';
 import { renderBout, drawTitle, drawPodium } from './scenes.js';
@@ -76,6 +77,23 @@ document.getElementById('btnTrophies').onclick=openTrophies;
 document.getElementById('btnTrophyBack').onclick=()=>{ show('scrHub'); refreshHub(); };
 document.getElementById('btnShop').onclick=openShop;
 document.getElementById('btnShopBack').onclick=()=>{ show('scrHub'); refreshHub(); };
+/* schermate-scheda: basta un tap su un punto non interattivo per uscire
+   (i flussi di gioco — pedana, riepilogo, scuola, tabellone — restano schermate piene) */
+function backHub(){ show('scrHub'); refreshHub(); }
+const SHEETS={
+  scrGloss:()=>closeGlossary(),
+  scrArchive:backHub, scrStats:backHub, scrTrophies:backHub, scrShop:backHub,
+  scrLessons:backHub, scrSpar:backHub, scrEndless:backHub, scrSeason:backHub,
+  scrCustom:()=>openStats()
+};
+for(const id of Object.keys(SHEETS)){
+  const el=document.getElementById(id);
+  el.classList.add('sheet');
+  el.addEventListener('click',e=>{
+    if(e.target.closest('button,input,textarea,canvas,a')) return;
+    SHEETS[id]();
+  });
+}
 document.getElementById('btnCustom').onclick=openCustomize;
 document.getElementById('btnCustomBack').onclick=openStats;
 /* hub: quadranti e overlay di gruppo */
@@ -86,6 +104,8 @@ document.getElementById('btnDaily').onclick=()=>{ closeHubOverlays(); startDaily
 document.getElementById('btnEndless').onclick=()=>{ if(!endlessUnlocked())return; closeHubOverlays(); openEndless(); };
 document.getElementById('btnEndlessGo').onclick=startEndless;
 document.getElementById('btnEndlessBack').onclick=()=>{ show('scrHub'); refreshHub(); };
+document.getElementById('btnSeasonGo').onclick=startSeasonMatch;
+document.getElementById('btnSeasonBack').onclick=()=>{ show('scrHub'); refreshHub(); };
 document.getElementById('btnHubTrain').onclick=()=>openHubOverlay('ovlTrain');
 document.getElementById('btnHubAthlete').onclick=()=>openHubOverlay('ovlAthlete');
 document.getElementById('btnHubArchives').onclick=()=>openHubOverlay('ovlArchives');
