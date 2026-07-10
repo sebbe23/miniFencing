@@ -9,7 +9,7 @@ import { t } from './i18n/index.js';
 export const CIRCUITS=[
   { get nome(){return t('circ.0')}, tornei:2, incontri:3, pool:['agg','att','fin'],                   theme:'palestra' },
   { get nome(){return t('circ.1')}, tornei:2, incontri:4, pool:['agg','att','fin','man','mur'],       theme:'palazzetto' },
-  { get nome(){return t('circ.2')}, tornei:2, incontri:4, pool:['agg','att','fin','man','mur','vet'], theme:'arena' }
+  { get nome(){return t('circ.2')}, tornei:2, incontri:4, pool:['agg','att','fin','man','mur','vet','imp'], theme:'arena' }
 ];
 export function currentCircuit(){ return CIRCUITS[Math.min(G.circuit,CIRCUITS.length-1)]; }
 export function roundName(i,tot){ return [t('round.0'),t('round.1'),t('round.2'),t('round.3')].slice(-tot)[i]; }

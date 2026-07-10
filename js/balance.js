@@ -49,8 +49,13 @@ export const BALANCE = {
     WK_GEMS: 10, WK_GEMS_BONUS: 15,  // ✦ per obiettivo settimanale e per il tris
     SPAR_WEEK_PTS: 1,        // ◆ alla prima vittoria in sparring per archetipo, ogni settimana
     TRAIN_WEEK_GEMS: 5,      // ✦ al primo superamento dei riflessi della settimana
-    SHOP: { common: 20, rare: 50, prestige: 120, featured: 4, discount: 0.7 }  // prezzi ✦; 4 in vetrina a −30%
-  }
+    SHOP: { common: 20, rare: 50, prestige: 120, featured: 4, discount: 0.7 },  // prezzi ✦; 4 in vetrina a −30%
+    DAILY: { pts: 1, gems: 8 },   // premio della sfida del giorno (solo alla prima vittoria)
+    ENDLESS: { base: 5, step: 0.25,           // difficoltà: base + n*step (n = incontro della serie)
+      miniPts: 1, miniGems: 8,                // mini-boss (ogni 5): scelta ◆ o ✦
+      bossPts: 2, bossGems: 20 }              // boss (ogni 10): scelta ◆ o ✦
+  },
+  MUT_PESANTE: 1.5   // mutatore «Ferro pesante»: pressione ×1.5
 };
 import { rndStream } from './rng.js';
 export const rnd = rndStream;   // gameplay: stream con seed ('bout' in pedana, 'gen' altrove)

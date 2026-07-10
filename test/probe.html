@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>probe</title>
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<pre id="probe" style="position:fixed;top:0;left:0;z-index:99;background:#000;color:#0f0;font-size:11px;max-width:100%"></pre>
+<script type="module">
+/* sonda dev: elenca gli elementi che sforano la larghezza del viewport nella schermata hub */
+const doc=new DOMParser().parseFromString(await (await fetch('../index.html')).text(),'text/html');
+document.body.appendChild(doc.getElementById('app'));
+const { G, resetCareer } = await import('../js/state.js');
+const { show, refreshHub } = await import('../js/ui.js');
+const meta = await import('../js/meta.js');
+localStorage.clear(); meta.loadMeta();
+resetCareer('fioretto','Demo'); G.titles=2; G.pts=3;
+show('scrHub'); refreshHub();
+await new Promise(r=>setTimeout(r,300));
+const W=document.documentElement.clientWidth;
+const lines=['viewport='+W,'scrollW='+document.documentElement.scrollWidth];
+document.querySelectorAll('#app, #app *').forEach(el=>{
+  const r=el.getBoundingClientRect();
+  if(r.right>W+1) lines.push('OVER '+(el.id||el.className||el.tagName)+' right='+Math.round(r.right)+' w='+Math.round(r.width));
+});
+document.getElementById('probe').textContent=lines.slice(0,25).join('\n');
+document.title='probe-done';
+</script>
+</body>
+</html>

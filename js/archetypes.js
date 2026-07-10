@@ -45,7 +45,30 @@ export const ARCH = {
     adapt:{alpha:0.55,decay:0.96,depth:1,carry:true},
     pal:{suit:'#8a7350',trim:'#d9a441',mask:'#c8c4b4'},
     base:(c)=>({AT:2.6+(c.dist<=2?1:0), FA:1.8, PR:2.0+(c.heAttacks?1.5:0), CT:1.4+(c.heFeints?2:0), PF:1.2,
-                RM:c.iMissed?2:0.4, SF:c.dist>=3?3:1.4, SB:1.6, BR:c.myPress>60?2.5:0})}
+                RM:c.iMissed?2:0.4, SF:c.dist>=3?3:1.4, SB:1.6, BR:c.myPress>60?2.5:0})},
+  /* --- F6: nuovi archetipi --- */
+  imp:{ id:'imp', arma:'fioretto', tellActs:['AT'],   // anti-lettura: rumore altissimo, nessun pattern suo
+    tell:'twitch', bias:{vel:1,tec:1}, noiseMul:1.8, tellMul:0.5, adapt:{alpha:0.12,decay:0.8,depth:0},
+    pal:{suit:'#b06fa8',trim:'#ffd84d',mask:'#dcd8c8'},
+    base:(c)=>({AT:2, FA:c.dist<=2?2:0, PR:1.6, CT:1.2, PF:1.2,
+                RM:c.iMissed?2:0.6, SF:c.dist>=3?2.4:1.6, SB:1.4, BR:c.myPress>72?2:0})},
+  spe:{ id:'spe', arma:'fioretto', tellActs:['FA'],   // Lo Specchio: mini-boss; in endless gioca il TUO profilo (ghost)
+    tell:'waggle', bias:{tec:1,rif:1}, adapt:{alpha:0.3,decay:0.9,depth:1},
+    pal:{suit:'#8a94b8',trim:'#e8e4d8',mask:'#eef2fa'},
+    base:(c)=>({AT:2.2, FA:c.dist<=2?2.4:0, PR:2.0+(c.heAttacks?1.6:0), CT:1.0+(c.heFeints?1.6:0), PF:1.2,
+                RM:c.iMissed?2:0.5, SF:c.prio!==1?2.2:1.4, SB:1.2, BR:c.myPress>72?2:0})},
+  ful:{ id:'ful', arma:'sciabola', tellActs:['AT','SF'],  // boss: Il Fulmine — timer di scelta −25%
+    tell:'twitch', bias:{vel:3,rif:1}, timerMul:0.75, noiseMul:0.5, tellMul:0.5,
+    adapt:{alpha:0.4,decay:0.92,depth:1},
+    pal:{suit:'#e8c23c',trim:'#2f2f3a',mask:'#f2ead0'},
+    base:(c)=>({AT:4.5+(c.dist<=2?1.5:0), FA:1.2, PR:1.0+(c.heAttacks?2:0), CT:0.8, PF:0.8,
+                RM:c.iMissed?3:0.6, SF:c.dist>=3?4.5:2.4, SB:0.5, BR:c.myPress>78?2:0})},
+  chi:{ id:'chi', arma:'spada', tellActs:['PR','CT'],     // boss: Il Chirurgo — mai doppie: chirurgico in difesa
+    tell:'crouch', bias:{rif:2,tec:2,con:1}, noiseMul:0.4, tellMul:0.6,
+    adapt:{alpha:0.5,decay:0.94,depth:1},
+    pal:{suit:'#e8e4d8',trim:'#3a7a52',mask:'#f4f1e6'},
+    base:(c)=>({AT:c.heAttacks?0.2:2.2, FA:0.6, PR:3.4, CT:2.6+(c.heFeints?2:0), PF:1.6,
+                RM:c.iMissed?1.2:0.2, SF:c.dist>=4?2.2:0.8, SB:c.pisteLow?0.4:2.4, BR:c.myPress>72?2.2:0})}
 };
 for(const id of Object.keys(ARCH)){
   Object.defineProperties(ARCH[id],{
@@ -62,7 +85,11 @@ export const OPP_NAMES = {
   man:['Ivo Mancin','L. Fairbairn','Sasha Reyes'],
   mur:['Dario Muro','A. Björnsson','Tessa Kranj'],
   vet:['Franco Vecchi','H. Yamamoto','Vera Duval'],
-  cam:['Aurelio Re','D. Volkov','Mira Sole']
+  cam:['Aurelio Re','D. Volkov','Mira Sole'],
+  imp:['Alea Zarri','J. Wilde','Nico Estro'],
+  spe:['Lo Specchio','Lo Specchio','Lo Specchio'],
+  ful:['Furio Lampo','B. Blixt','Rea Fulmen'],
+  chi:['Dott. Algido','K. Nadel','Iva Bisturi']
 };
 export const OPP_PALS = [
   null,

@@ -20,6 +20,9 @@ import { playerPal, currentTitle } from './customize.js';
 import { boutMusicName } from './themes.js';
 import { achievementView, sweepSilent, achCount, ACH_TOTAL, ACH_CATS } from './achievements.js';
 import { weeklyObjectives } from './weekly.js';
+import { saveMeta } from './meta.js';
+import { dailyDone, dailyLabel } from './daily.js';
+import { openEndless, endlessUnlocked } from './endless.js';
 import { emit } from './events.js';
 
 export function show(id){
@@ -139,6 +142,19 @@ export function refreshHub(){
     tourn:G.tourn+1,tot:c.tornei,wins:G.wins,losses:G.losses,titles:G.titles});
   document.getElementById('btnTorneoLbl').textContent=t(G.elite?'hub.careerElite':'hub.career');
   document.getElementById('hubPts').textContent=G.pts>0?'◆ '+G.pts:'';
+  /* portafoglio in alto a destra: le due valute */
+  document.getElementById('walletPts').textContent=G.pts;
+  document.getElementById('walletGems').textContent=G.meta.gems||0;
+  /* stato delle modalità dentro «A Voi!» */
+  document.getElementById('avoiDailySub').textContent=dailyDone()?t('avoi.dailyDone'):dailyLabel();
+  const endB=document.getElementById('btnEndless');
+  if(endlessUnlocked()){
+    endB.disabled=false;
+    document.getElementById('avoiEndlessSub').textContent=t('avoi.endlessSub',{n:G.endless.streak,b:G.endless.best});
+  } else {
+    endB.disabled=true;
+    document.getElementById('avoiEndlessSub').textContent=t('avoi.endlessLocked');
+  }
   refreshOpts();
   drawHub();
 }
@@ -208,9 +224,14 @@ export function openBracket(){
 export function openSummary(sum){
   const an=a=>ACT_INFO[a].n;
   document.getElementById('sumTitle').textContent=t(sum.won?'sum.won':'sum.lost')+sum.score.join('–');
-  document.getElementById('sumSub').textContent=t('sum.vs',{name:sum.opp.nome,arch:ARCH[sum.opp.arch].nome})+
-    (sum.spar?' '+t('sum.sparTag')+(sum.sparReward?t('sum.sparReward'):'')
-             :(sum.won?t('sum.ptsTag',{n:BALANCE.LEVELUP_PTS}):''));
+  let subTag='';
+  if(sum.spar) subTag=' '+t('sum.sparTag')+(sum.sparReward?t('sum.sparReward'):'');
+  else if(sum.daily) subTag=' · '+t('daily.tag')+(sum.dailyReward?t('daily.rewardTag',{n:sum.dailyReward.pts,g:sum.dailyReward.gems}):'');
+  else if(sum.endless) subTag=' · '+t('endless.matchTag',{n:sum.n})+
+    (sum.kind!=='norm'?' ('+t(sum.kind==='boss'?'endless.kindBoss':'endless.kindMini')+')':'')+
+    (sum.won?'':' · '+t('endless.backTo',{n:sum.endlessBack||0}));
+  else if(sum.won) subTag=t('sum.ptsTag',{n:BALANCE.LEVELUP_PTS});
+  document.getElementById('sumSub').textContent=t('sum.vs',{name:sum.opp.nome,arch:ARCH[sum.opp.arch].nome})+subTag;
   const used={}, made={}, taken={}; let hes=0;
   for(const r of sum.log){
     used[r.aL]=(used[r.aL]||0)+1;
@@ -236,10 +257,33 @@ export function openSummary(sum){
   document.getElementById('sumMaestro').innerHTML='<span class="small"><b style="color:var(--brass)">'+t('sum.maestro')+'</b> — '+mtxt+'</span>';
   document.getElementById('btnSumGo').onclick=()=>{
     if(sum.spar){ openSparring(); return; }
+    if(sum.endless){ openEndless(); return; }
+    if(sum.daily){ show('scrHub'); refreshHub(); return; }
     if(sum.won) openSchool({tournamentWon:sum.tournamentWon});
     else { show('scrHub'); refreshHub();
       document.getElementById('hubSub').textContent=t('hub.lostSub',{rival:sum.opp.rival?sum.opp.nome:null,score:sum.score.join('–')}); }
   };
+  /* checkpoint superato in Pedana infinita: ricompensa A SCELTA, ◆ o ✦ */
+  const chBox=document.getElementById('sumChoice'), goBtn=document.getElementById('btnSumGo');
+  chBox.hidden=true; chBox.innerHTML=''; goBtn.style.display='';
+  if(sum.choice){
+    goBtn.style.display='none'; chBox.hidden=false;
+    chBox.innerHTML='<div class="small" style="margin-bottom:6px"><b style="color:var(--brass)">'+
+      t('endless.choose',{kind:t(sum.kind==='boss'?'endless.kindBoss':'endless.kindMini')})+'</b></div>';
+    const row=document.createElement('div'); row.className='row';
+    const pickR=(pts,gems)=>{
+      G.pts+=pts; G.meta.gems=(G.meta.gems||0)+gems;
+      if(pts) emit('pts:earned',{n:pts,src:'endless'});
+      saveGame(); saveMeta();
+      toast(t('endless.rewardToast',{txt:pts?'+'+pts+' ◆':'+'+gems+' ✦'}));
+      chBox.hidden=true; goBtn.style.display='';
+    };
+    const bp=document.createElement('button'); bp.className='primary'; bp.textContent='◆ +'+sum.choice.pts;
+    bp.onclick=()=>pickR(sum.choice.pts,0);
+    const bg=document.createElement('button'); bg.className='primary'; bg.textContent='✦ +'+sum.choice.gems;
+    bg.onclick=()=>pickR(0,sum.choice.gems);
+    row.appendChild(bp); row.appendChild(bg); chBox.appendChild(row);
+  }
   /* analisi del coach (1◆): il modello IA racconta le TUE abitudini */
   const coachBtn=document.getElementById('btnCoach'), coachBox=document.getElementById('sumCoach');
   coachBox.hidden=true; coachBox.innerHTML='';

@@ -161,11 +161,19 @@ footer{font-size:12px;color:var(--dim);font-weight:400;text-align:center;padding
 /* --- toggle opzioni hub --- */
 button.opt{min-height:44px;font-size:13px;padding:6px}
 button.opt.off{opacity:.4;filter:grayscale(.7)}
-/* --- hub: griglia 2×2 a quadranti --- */
+/* --- hub: header con nome e portafoglio --- */
+#hubTop{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#hubTop h2{font-size:18px;color:var(--white);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hubWallet{display:flex;gap:6px;flex:none}
+.wchip{background:var(--panel2);border:2px solid var(--line);border-radius:6px;padding:4px 8px;font-size:14px;color:var(--brass);
+  box-shadow:inset 1px 1px 0 var(--bevel-hi),inset -1px -1px 0 var(--bevel-lo)}
+.wchip.wgems{color:var(--yellow)}
+/* --- hub: griglia a quadranti («A Voi!» su due colonne) --- */
 #hubGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #hubGrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  min-height:104px;height:clamp(104px,16vh,150px);font-size:16px;padding:8px}
-#hubGrid .qico{font-size:32px;line-height:1}
+  min-height:88px;height:clamp(88px,13vh,130px);font-size:16px;padding:8px}
+#hubGrid #btnAvoi{min-height:96px;font-size:20px;letter-spacing:.06em}
+#hubGrid .qico{font-size:30px;line-height:1}
 #hubFoot{margin-top:auto;display:flex;justify-content:flex-end}
 #btnHubOpts{flex:none;width:54px;min-height:54px;padding:0;font-size:22px}
 /* --- hub: overlay gruppi --- */

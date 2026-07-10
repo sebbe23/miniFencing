@@ -1,6 +1,6 @@
 /* Service worker Mini Fencing — cache-first con precache versionato.
    Per pubblicare un aggiornamento: incrementare CACHE. */
-const CACHE = 'minifencing-v13';
+const CACHE = 'minifencing-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,9 @@ const ASSETS = [
   './js/weekly.js',
   './js/achievements.js',
   './js/shop.js',
+  './js/mutators.js',
+  './js/daily.js',
+  './js/endless.js',
   './js/i18n/index.js',
   './js/i18n/it.js',
   './js/i18n/en.js',

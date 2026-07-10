@@ -39,6 +39,7 @@ try{
     G.bout={ opp, arch, oppStats:ai.oppStats(opp), seed,
       model:aimodel.newModel(arch,aimodel.carryFor(opp,arch)),
       weapon:G.weapon, conv:WEAPONS[G.weapon].conv, touches:BALANCE.TOUCHES,
+      piste:BALANCE.PISTE, startPos:BALANCE.START_POS.slice(), muts:[],
       score:[0,0], pos:BALANCE.START_POS.slice(), prio:null,
       missed:[false,false], exposed:[false,false],
       pressure:[0,0], consecTaken:[0,0], breathe:[2,2],
