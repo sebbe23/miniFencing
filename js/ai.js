@@ -22,7 +22,7 @@ export function aiChoose(){
   const ctx={
     dist:gapToDist(gap), prio:b.prio,
     iMissed:b.missed[1], myPress:b.pressure[1],
-    pisteLow: b.pos[1] >= BALANCE.PISTE-3,
+    pisteLow: b.pos[1] >= (b.piste||BALANCE.PISTE)-3,
     heFeints: last.filter(a=>a==='FA').length>=2,
     heAttacks: last.filter(a=>a==='AT').length>=2 || (atAll>=3 && atAll/Math.max(1,all.length)>=0.35)
   };

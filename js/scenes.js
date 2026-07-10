@@ -7,11 +7,12 @@ import { G, archUnlocked } from './state.js';
 import { px, drawFencer, fnt, h2 } from './sprites.js';
 import { playerPal, currentTitle } from './customize.js';
 import { drawBoutBG, boutThemeId, boutFinale, crowd } from './themes.js';
+import { mutLine } from './mutators.js';
 import { t } from './i18n/index.js';
 
 let ctx=null;
 function boutCtx(){ return ctx||(ctx=document.getElementById('cv').getContext('2d')); }
-export function posToX(p){ return 40+p*(400/(BALANCE.PISTE-1)); }
+export function posToX(p){ const P=(G.bout&&G.bout.piste)||BALANCE.PISTE; return 40+p*(400/(P-1)); }
 function poseFor(act,phase,t,missed){
   if(phase==='wind') return act==='SF'||act==='SB'?'step':act==='BR'?'breathe':'guard';
   switch(act){
@@ -63,6 +64,11 @@ export function renderBout(now){
     ctx.fillStyle='#ffd84d'; ctx.font=fnt(14); ctx.textAlign='center';
     ctx.fillText(t('bout.matchpoint'),240,64);
   }
+  // regole speciali attive (mutatori)
+  if(b.muts&&b.muts.length){
+    ctx.fillStyle='#b07fe8'; ctx.font=fnt(12); ctx.textAlign='center';
+    ctx.fillText(mutLine(b.muts),240,78);
+  }
   // nomi
   ctx.font=fnt(14); ctx.fillStyle='#ece5d3';
   ctx.textAlign='left'; ctx.fillText(G.name.toUpperCase(),14,20);
@@ -77,8 +83,9 @@ export function renderBout(now){
   const py=224;
   px(ctx,30,py,420,14,'#3c3f55'); px(ctx,30,py,420,2,'#565a78');
   for(let i=0;i<28;i++) px(ctx,30+i*15,py+3,14,10, h2(i,0)>0.5?'#393c52':'#40435a');
-  for(let i=0;i<BALANCE.PISTE;i++){ px(ctx,posToX(i)-1,py+2,2,10, i===0||i===BALANCE.PISTE-1?'#e2453d': (i===4||i===9)?'#d9a441': i<=1||i>=BALANCE.PISTE-2?'#8f4a3a':'#2c2f45'); }
-  px(ctx,posToX(6.5)-1,py-2,2,18,'#9aa0c0'); // linea di centro
+  const PP=b.piste||BALANCE.PISTE, SP=b.startPos||BALANCE.START_POS;
+  for(let i=0;i<PP;i++){ px(ctx,posToX(i)-1,py+2,2,10, i===0||i===PP-1?'#e2453d': (i===SP[0]||i===SP[1])?'#d9a441': i<=1||i>=PP-2?'#8f4a3a':'#2c2f45'); }
+  px(ctx,posToX((PP-1)/2)-1,py-2,2,18,'#9aa0c0'); // linea di centro
   // tell dell'avversario in fase di scelta
   let oppDx=0, oppCr=0, oppWag=0;
   if(b.phase==='choose'&&b.tellOn){

@@ -47,9 +47,9 @@ const A=[
   {id:'titles',     cat:'carriera', ico:'🏆', key:'tourn.won',  tiers:[{at:3,reward:1},{at:10,reward:2},{at:25,reward:3}]},
   {id:'touches',    cat:'carriera', ico:'🎯', key:'touch.for',  tiers:[{at:50,reward:1},{at:250,reward:2},{at:750,reward:3}]},
   {id:'streak',     cat:'carriera', ico:'🔗', cond:(c,g)=>g.bestStreak>=8, reward:2},
-  // Collezione
-  {id:'nemesis',    cat:'coll', ico:'☠️', cond:(c,g)=>Object.keys(g.defeated).length>=7, reward:3},
-  {id:'archivist',  cat:'coll', ico:'📓', cond:(c,g)=>Object.keys(g.archive).every(k=>g.archive[k].obs>=8), reward:2}
+  // Collezione (solo archetipi del circuito: i boss dell'endless non sono richiesti)
+  {id:'nemesis',    cat:'coll', ico:'☠️', cond:(c,g)=>['agg','att','fin','man','mur','vet','cam','imp'].every(id=>g.defeated[id]), reward:3},
+  {id:'archivist',  cat:'coll', ico:'📓', cond:(c,g)=>['agg','att','fin','man','mur','vet','cam','imp'].every(id=>g.archive[id]&&g.archive[id].obs>=8), reward:2}
 ];
 export const ACH_TOTAL=A.reduce((n,d)=>n+(d.tiers?d.tiers.length:1),0);
 const MEDAL=['🥉','🥈','🥇'];

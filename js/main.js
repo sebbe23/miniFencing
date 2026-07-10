@@ -14,6 +14,8 @@ import { loadMeta } from './meta.js';
 import { initWeekly } from './weekly.js';
 import { initAchievements } from './achievements.js';
 import { openShop } from './shop.js';
+import { startDaily } from './daily.js';
+import { openEndless, startEndless, endlessUnlocked } from './endless.js';
 import { unlock, sfx, music } from './audio.js';
 import { startLesson, abortLesson, openLessons, openGlossary, closeGlossary } from './tutorial.js';
 import { renderBout, drawTitle, drawPodium } from './scenes.js';
@@ -79,6 +81,11 @@ document.getElementById('btnCustomBack').onclick=openStats;
 /* hub: quadranti e overlay di gruppo */
 function closeHubOverlays(){ document.querySelectorAll('.hubOverlay').forEach(o=>o.hidden=true); }
 function openHubOverlay(id){ closeHubOverlays(); document.getElementById(id).hidden=false; }
+document.getElementById('btnAvoi').onclick=()=>openHubOverlay('ovlAvoi');
+document.getElementById('btnDaily').onclick=()=>{ closeHubOverlays(); startDaily(); };
+document.getElementById('btnEndless').onclick=()=>{ if(!endlessUnlocked())return; closeHubOverlays(); openEndless(); };
+document.getElementById('btnEndlessGo').onclick=startEndless;
+document.getElementById('btnEndlessBack').onclick=()=>{ show('scrHub'); refreshHub(); };
 document.getElementById('btnHubTrain').onclick=()=>openHubOverlay('ovlTrain');
 document.getElementById('btnHubAthlete').onclick=()=>openHubOverlay('ovlAthlete');
 document.getElementById('btnHubArchives').onclick=()=>openHubOverlay('ovlArchives');

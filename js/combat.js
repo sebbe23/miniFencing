@@ -9,6 +9,7 @@ import { ARCH } from './archetypes.js';
 import { G } from './state.js';
 import { aiChoose, oppStats } from './ai.js';
 import { newModel, carryFor, carryPut, ctxKeyOf } from './aimodel.js';
+import { applyMuts, hasMut } from './mutators.js';
 import { show, setVerdict, refreshBoutUI, openSummary } from './ui.js';
 import { saveGame } from './save.js';
 import { sfx, heartbeat, music } from './audio.js';
@@ -28,17 +29,20 @@ export function newBout(opp){
     model:newModel(a,carryFor(opp,a)),   // modello dell'avversario (F3)
     weapon:G.weapon, conv:WEAPONS[G.weapon].conv,
     touches:opp.touches||BALANCE.TOUCHES,
+    piste:BALANCE.PISTE, muts:opp.muts?opp.muts.slice():[],
+    startPos:BALANCE.START_POS.slice(),
     score:[0,0], pos:BALANCE.START_POS.slice(),
     prio:null,                       // 0 = giocatore (sinistra), 1 = avversario
     missed:[false,false], exposed:[false,false],
     pressure:[0,0], consecTaken:[0,0], breathe:[breatheCount(0),breatheCount(1)],
     lastActs:[[],[]],                // storico azioni (per IA adattiva e archivio)
     log:[],                          // un record per tempo (riepilogo di fine assalto)
-    phase:'intro', timerT0:0, timerDur:BALANCE.TIMER[G.weapon],
+    phase:'intro', timerT0:0, timerDur:BALANCE.TIMER[G.weapon]*(a.timerMul||1),
     aiChoice:null, tellOn:false, tellType:null,
     anim:null, lamps:[null,null],    // 'hit' | 'off'
     verdict:'', round:0
   };
+  applyMuts(G.bout);   // regole speciali (stoccate, convenzione, pedana corta)
   seedStream('bout',seed); useStream('bout');
   G.seedLog.push(seed); if(G.seedLog.length>20) G.seedLog.shift();
   emit('bout:start',{arch:opp.arch,weapon:G.weapon,seed,spar:!!opp.spar});
@@ -77,6 +81,7 @@ export function startChoose(){
     // l'IA sceglie SUBITO: così il tell è veritiero
     b.aiChoice=aiChoose();
     const showTell = b.arch.tellActs.includes(b.aiChoice)
+          && !hasMut(b,'nebbia')                            // mutatore «Nebbia»: mai tell
           && rnd() < BALANCE.TELL_SHOW(G.tier)*(b.arch.tellMul||1)
           && (b.pressure[0] < sogliaOf(0) || tellAlways()); // in affanno i tell spariscono (salvo «Occhio lungo»)
     b.tellOn=showTell; b.tellType=b.arch.tell;
@@ -270,9 +275,9 @@ export function resolveTurn(aL,aR){
   b.pos[1]=b.pos[1]+ev.moves[1];
   if(b.pos[1]-b.pos[0]<1){ const mid=(b.pos[0]+b.pos[1])/2; b.pos[0]=Math.floor(mid); b.pos[1]=b.pos[0]+1; }
   if(b.pos[0]<0){ ev.penalty=0; ev.touch=[false,true]; ev.off=[false,false]; ev.txt=t('cmb.penalty',{who:NAME(0),other:NAME(1)}); }
-  if(b.pos[1]>BALANCE.PISTE-1){ ev.penalty=1; ev.touch=[true,false]; ev.off=[false,false]; ev.txt=t('cmb.penalty',{who:NAME(1),other:NAME(0)}); }
-  b.pos[0]=clamp(b.pos[0],0,BALANCE.PISTE-2);
-  b.pos[1]=clamp(b.pos[1],1,BALANCE.PISTE-1);
+  if(b.pos[1]>b.piste-1){ ev.penalty=1; ev.touch=[true,false]; ev.off=[false,false]; ev.txt=t('cmb.penalty',{who:NAME(1),other:NAME(0)}); }
+  b.pos[0]=clamp(b.pos[0],0,b.piste-2);
+  b.pos[1]=clamp(b.pos[1],1,b.piste-1);
 
   /* 9 — punteggio, pressione, priorità */
   const PR=BALANCE.PRESSURE;
@@ -285,13 +290,14 @@ export function resolveTurn(aL,aR){
     if(b.score[s]===4&&b.score[1-s]<4) gain+=PR.trailingAt4;
     gain*=Math.max(0.3,1-statOf(1-s,'con')*PR.concRiduzione);
     gain*=pressTakenMul(1-s)*pressDealtMul(s);
+    if(hasMut(b,'pesante')) gain*=BALANCE.MUT_PESANTE;   // «Ferro pesante»
     b.pressure[1-s]=clamp(b.pressure[1-s]+gain,0,PR.max);
   }
   if(aL==='BR') b.pressure[0]=clamp(b.pressure[0]+breatheAmount(0),0,PR.max);
   if(aR==='BR') b.pressure[1]=clamp(b.pressure[1]+breatheAmount(1),0,PR.max);
   if(scored||ev.off[0]||ev.off[1]||ev.annul){
     b.prio=null;
-    if(scored){ b.pos=BALANCE.START_POS.slice(); b.missed=[false,false]; b.exposed=[false,false]; }
+    if(scored){ b.pos=b.startPos.slice(); b.missed=[false,false]; b.exposed=[false,false]; }
   } else {
     b.prio = ev.prio!==undefined?ev.prio:b.prio;
   }
@@ -337,6 +343,35 @@ export function endBout(){
   if(b.opp.spar){
     // sparring: nessun effetto su carriera e record; ◆ +1 solo alla prima vittoria per archetipo
     if(won&&!G.sparRewarded[b.opp.arch]){ G.sparRewarded[b.opp.arch]=true; G.pts+=1; sum.sparReward=true; emit('pts:earned',{n:1,src:'spar'}); }
+    G.bout=null; saveGame(); openSummary(sum); return;
+  }
+  if(b.opp.daily){
+    // sfida del giorno: niente carriera; premio solo alla prima vittoria del giorno
+    sum.daily=true;
+    if(won){ G.defeated[b.opp.arch]=true;
+      if(!G.daily.won){ G.daily.won=true;
+        const D=BALANCE.ECON.DAILY;
+        G.pts+=D.pts; G.meta.gems=(G.meta.gems||0)+D.gems;
+        sum.dailyReward={pts:D.pts,gems:D.gems};
+        emit('pts:earned',{n:D.pts,src:'daily'});
+      }
+    }
+    G.bout=null; saveGame(); openSummary(sum); return;
+  }
+  if(b.opp.endless){
+    // pedana infinita: mini-boss (ogni 5) e boss (ogni 10) sono checkpoint e danno scelta ◆/✦
+    const n=b.opp.n, kind=b.opp.kind, EE=BALANCE.ECON.ENDLESS;
+    sum.endless=true; sum.n=n; sum.kind=kind;
+    if(won){
+      G.defeated[b.opp.arch]=true;
+      G.endless.streak=n;
+      if(n>G.endless.best) G.endless.best=n;
+      if(kind!=='norm'){ G.endless.checkpoint=n;
+        sum.choice = kind==='boss'?{pts:EE.bossPts,gems:EE.bossGems}:{pts:EE.miniPts,gems:EE.miniGems}; }
+    } else {
+      G.endless.streak=G.endless.checkpoint;
+      sum.endlessBack=G.endless.checkpoint;
+    }
     G.bout=null; saveGame(); openSummary(sum); return;
   }
   if(won){

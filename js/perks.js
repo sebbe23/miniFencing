@@ -7,19 +7,20 @@ import { G } from './state.js';
 import { emit } from './events.js';
 import { t } from './i18n/index.js';
 
-/* nome/desc localizzati via getter (testi in js/i18n/) */
+/* nome/desc localizzati via getter (testi in js/i18n/);
+   costo crescente col livello del ramo: 2 → 3 → 4 ◆ */
 const perk=(id,ramo,costo,req,ico)=>({ ramo, costo, req, ico,
   get nome(){return t('perk.'+id+'.nome')}, get desc(){return t('perk.'+id+'.desc')} });
 export const PERKS={
   A1:perk('A1','attacco',2,null,'➹'),
-  A2:perk('A2','attacco',2,'A1','⚡'),
-  A3:perk('A3','attacco',3,'A2','🔥'),
+  A2:perk('A2','attacco',3,'A1','⚡'),
+  A3:perk('A3','attacco',4,'A2','🔥'),
   D1:perk('D1','difesa',2,null,'⛨'),
-  D2:perk('D2','difesa',2,'D1','⚙'),
-  D3:perk('D3','difesa',3,'D2','↺'),
+  D2:perk('D2','difesa',3,'D1','⚙'),
+  D3:perk('D3','difesa',4,'D2','↺'),
   M1:perk('M1','mente',2,null,'💨'),
-  M2:perk('M2','mente',2,'M1','🌬'),
-  M3:perk('M3','mente',3,'M2','👁')
+  M2:perk('M2','mente',3,'M1','🌬'),
+  M3:perk('M3','mente',4,'M2','👁')
 };
 export const BRANCHES=[
   { id:'attacco', get nome(){return t('branch.attacco')}, ico:'⚔',  perks:['A1','A2','A3'] },

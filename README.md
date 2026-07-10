@@ -24,6 +24,10 @@ poi apri `http://localhost:8000`. Su smartphone: pubblica su un hosting statico 
 | `js/events.js` / `js/track.js` | bus eventi di gioco e contatori persistiti |
 | `js/meta.js` | stato globale fra i 3 slot (chiave `minifencing.meta`): trofei, settimanali |
 | `js/achievements.js` / `js/weekly.js` | trofei da collezione e obiettivi settimanali (seed deterministico) |
+| `js/shop.js` | negozio cosmetico in ✦ (vetrina settimanale deterministica) |
+| `js/mutators.js` | regole speciali componibili (nebbia, pedana corta, convenzione inversa…) |
+| `js/daily.js` / `js/endless.js` | sfida del giorno (seed dalla data) e Pedana infinita (mini-boss/boss, checkpoint) |
+| `js/shop.js` | negozio cosmetico in ✦ Lustrini (vetrina settimanale deterministica; ◆ resta gameplay-only) |
 | `js/i18n/` | localizzazione IT+EN (`t(key, params)`, tutti i testi in `it.js`/`en.js`) |
 | `js/data.js` | azioni, armi, MATRICE di risoluzione azione×azione |
 | `js/archetypes.js` | i 7 archetipi IA (pesi, tell, debolezze; «Il Campione» solo in élite) |

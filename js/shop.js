@@ -88,7 +88,8 @@ function itemCard(item,feat){
   const b=document.createElement('button'); b.style.flex='none'; b.style.alignSelf='center';
   if(owned){ b.textContent=t('shop.owned'); b.disabled=true; }
   else{
-    b.textContent='✦ '+price+(isFeat?' ('+t('shop.discount')+')':'');
+    b.textContent='✦ '+price;
+    if(isFeat) b.style.borderColor='var(--yellow)';
     b.disabled=(G.meta.gems||0)<price;
     b.onclick=()=>{ const r=buyItem(item.id); if(!r.ok) return; sfx.perk(); openShop(); };
   }

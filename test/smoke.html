@@ -151,6 +151,34 @@ try{
   ok('economia ✦: catalogo dimensionato su settimane di gioco (500–1200 ✦)', shopTotal>=500&&shopTotal<=1200);
   localStorage.clear();
 
+  // --- F6: mutatori, sfida del giorno, pedana infinita (unit) ---
+  const mut=await import('../js/mutators.js');
+  const daily=await import('../js/daily.js');
+  const endless=await import('../js/endless.js');
+  const { rngFrom }=await import('../js/rng.js');
+  const fb={touches:5,conv:true,piste:14,pos:[4,9],startPos:[4,9],muts:['sudden','corta','inversa']};
+  mut.applyMuts(fb);
+  ok('mutatori: sudden/corta/inversa applicati', fb.touches===1&&fb.piste===10&&fb.pos[0]===3&&fb.startPos[1]===6&&fb.conv===false);
+  let mutOkSpada=true;
+  for(let i=0;i<40;i++){ const ds=mut.drawMuts(rngFrom(i*77+3),'spada',2);
+    if(ds.includes('inversa')||(ds.includes('sudden')&&ds.includes('maratona'))||new Set(ds).size!==ds.length) mutOkSpada=false; }
+  ok('mutatori: pool consapevole dell\'arma, mai sudden+maratona, mai doppioni', mutOkSpada);
+  const dd1=daily.dailySpec('2026-07-10','fioretto'), dd2=daily.dailySpec('2026-07-10','fioretto'), dd3=daily.dailySpec('2026-07-11','fioretto');
+  ok('daily: specifica deterministica dalla data (arch, diff, mutatori, seed)',
+     JSON.stringify(dd1)===JSON.stringify(dd2)&&JSON.stringify(dd1)!==JSON.stringify(dd3)&&dd1.seed>0&&dd1.muts.length>=1);
+  ok('endless: cadenza mini-boss/boss', endless.nextKind(5)==='mini'&&endless.nextKind(10)==='boss'
+     &&endless.nextKind(7)==='norm'&&endless.nextKind(15)==='mini'&&endless.nextKind(20)==='boss');
+  rc0('fioretto','EndlessGen'); G.elite=true;
+  G.endless={streak:4,checkpoint:0,best:4};
+  const eo5=endless.endlessOpp();
+  ok('endless: incontro 5 = mini-boss in gran serata', eo5.n===5&&eo5.kind==='mini'&&eo5.last===true&&['spe','imp'].includes(eo5.arch));
+  G.endless.streak=9;
+  const eo10=endless.endlessOpp();
+  ok('endless: incontro 10 = boss con mutatore e diff più alta', eo10.n===10&&eo10.kind==='boss'
+     &&['ful','chi','cam'].includes(eo10.arch)&&eo10.muts.length===1&&eo10.diff>eo5.diff);
+  ok('endless: bloccata senza titolo mondiale', (G.elite=false, endless.endlessUnlocked()===false));
+  localStorage.clear();
+
   // Casi di test della convenzione documentati nella MATRIX
   ok('AT|PF → D:R (presa di ferro ha priorità)', cellFor('AT','PF').code==='D:R' && !cellFor('AT','PF').flip);
   ok('FA|PR → cella contesa finta_L', cellFor('FA','PR').code==='C:finta_L');
@@ -168,7 +196,7 @@ try{
   G.tier=0; G.circuit=0; G.tourn=0; G.rival=null; newBracket();
   ok('newBracket regionale: 3 incontri dal pool', G.bracket.opps.length===3 && G.bracket.opps.every(o=>['agg','att','fin'].includes(o.arch)));
   ok('archUnlocked falso a inizio', archUnlocked('agg')===false);
-  ok('7 archetipi e 7 schede archivio', Object.keys(ARCH).length===7 && Object.keys(G.archive).length===7);
+  ok('11 archetipi (7 storici + imp/spe/ful/chi) e schede archivio pari', Object.keys(ARCH).length===11 && Object.keys(G.archive).length===11);
   // carriera: rivale e finale internazionale
   G.rival={arch:'vet',nome:'H. Yamamoto',pal:ARCH.vet.pal};
   G.circuit=2; newBracket();
@@ -223,8 +251,8 @@ try{
   G.stats.tec=8;
   ok('soglia TEC 8: finta +13% totale', Math.abs(perks.bonus('finta')-0.13)<1e-9);
   ok('soglia TEC 5: fuori bersaglio dimezzato', perks.offTargetMul(0)===0.5 && perks.offTargetMul(1)===1);
-  perks.buyPerk('A2'); // 8-2=6
-  ok('catena di ramo: A3 ora acquistabile', perks.canBuy('A3')===true && G.pts===6);
+  perks.buyPerk('A2'); // 8-3=5 (costo crescente col livello del ramo: 2/3/4)
+  ok('catena di ramo: A3 ora acquistabile, costo crescente', perks.canBuy('A3')===true && G.pts===5 && perks.PERKS.A3.costo===4);
   ok('pressione inflitta ×1.25 con A2', perks.pressDealtMul(0)===1.25 && perks.pressDealtMul(1)===1);
   G.perks.M1=true; G.perks.M2=true;
   ok('M1/M2: respiro -46 e 3 usi (solo giocatore)', perks.breatheAmount(0)===-46 && perks.breatheAmount(1)===BALANCE.PRESSURE.breathe
@@ -263,7 +291,7 @@ try{
   ok('migrazione v1: caricabile (da chiave legacy)', save.loadGame('spada')===true);
   ok('rebrand: save migrato sulla chiave nuova, legacy rimossa (copia-verifica)', localStorage.getItem('minifencing.save.spada')!==null && localStorage.getItem('toccata.save.spada')===null);
   save.saveGame();
-  ok('rebrand: saveGame scrive la chiave nuova in v4', JSON.parse(localStorage.getItem('minifencing.save.spada')).version===4);
+  ok('rebrand: saveGame scrive la chiave nuova in v5', JSON.parse(localStorage.getItem('minifencing.save.spada')).version===5);
   ok('migrazione v1: pendingPts→pts, lessonDone→cap1', G.pts===2 && G.lessons.cap1===true && G.perks && Object.keys(G.perks).length===0);
   ok('migrazione v1: archivio esteso al Campione', !!G.archive.cam && G.archive.agg.obs===9);
   ok('backfill defeated da save pre-sparring (obs≥soglia)', G.defeated.agg===true && Object.keys(G.sparRewarded).length===0 && G.palmares.length===0);
@@ -467,6 +495,45 @@ try{
   ok('coach: nascosto senza profilo', document.getElementById('btnCoach').hidden===true);
   localStorage.clear();
 
+  // --- F6: pedana infinita — checkpoint, scelta ricompensa, sconfitta ---
+  resetCareer('fioretto','EndlessRun'); G.elite=true;
+  G.endless={streak:4,checkpoint:0,best:4};
+  G.bout={score:[5,2],log:[{aL:'AT',aR:'HS',tL:true,tR:false}],opp:{arch:'imp',nome:'Mini',endless:true,n:5,kind:'mini'}};
+  combat.endBout();
+  ok('endless: mini-boss vinto → serie 5, checkpoint 5, scelta ricompensa', G.endless.streak===5&&G.endless.checkpoint===5
+     &&G.screen==='scrSummary'&&document.getElementById('sumChoice').hidden===false
+     &&document.getElementById('btnSumGo').style.display==='none');
+  const ep0=G.pts;
+  document.querySelector('#sumChoice button').onclick();   // primo bottone = ◆
+  ok('endless: scelta ◆ riscossa e si può continuare', G.pts===ep0+BALANCE.ECON.ENDLESS.miniPts
+     &&document.getElementById('sumChoice').hidden===true&&document.getElementById('btnSumGo').style.display==='');
+  G.endless.streak=7;
+  G.bout={score:[2,5],log:[{aL:'AT',aR:'PR',tL:false,tR:true}],opp:{arch:'agg',nome:'Reg',endless:true,n:8,kind:'norm'}};
+  combat.endBout();
+  ok('endless: sconfitta → ritorno al checkpoint 5', G.endless.streak===5&&G.screen==='scrSummary'
+     &&document.getElementById('sumChoice').hidden===true);
+  document.getElementById('btnSumGo').onclick();
+  ok('endless: continua → schermata pedana infinita aggiornata', G.screen==='scrEndless'
+     &&document.getElementById('endStreak').textContent==='5'&&document.getElementById('endCheck').textContent==='5');
+  // sfida del giorno: premio solo alla prima vittoria
+  resetCareer('fioretto','DailyRun');
+  G.daily={day:'x',won:false,plays:0};
+  const dp0=G.pts, dg0=G.meta.gems||0;
+  G.bout={score:[5,1],log:[{aL:'AT',aR:'HS',tL:true,tR:false}],opp:{arch:'agg',nome:'Daily',daily:true}};
+  combat.endBout();
+  ok('daily: prima vittoria premiata (◆+✦)', G.daily.won===true&&G.pts===dp0+BALANCE.ECON.DAILY.pts
+     &&(G.meta.gems||0)===dg0+BALANCE.ECON.DAILY.gems&&G.screen==='scrSummary');
+  const dp1=G.pts;
+  G.bout={score:[5,1],log:[{aL:'AT',aR:'HS',tL:true,tR:false}],opp:{arch:'agg',nome:'Daily',daily:true}};
+  combat.endBout();
+  ok('daily: rivincita senza doppio premio', G.pts===dp1);
+  // boss Fulmine: timer di scelta ridotto del 25%
+  resetCareer('sciabola','FulTest');
+  combat.newBout({arch:'ful',nome:'Fulmine',pal:ARCH.ful.pal,diff:2,endless:true,n:1,kind:'norm'});
+  ok('boss Fulmine: timer −25%', Math.abs(G.bout.timerDur-BALANCE.TIMER.sciabola*0.75)<1e-9);
+  G.bout=null; ui.show('scrHub');
+  localStorage.clear();
+
   // --- sparring: ramo dedicato in endBout + sala sparring ---
   const spar=await import('../js/sparring.js');
   resetCareer('fioretto','SparTest');
@@ -493,7 +560,7 @@ try{
   ok('sparring rivinto: nessun doppio premio', G.pts===p0+1 && G.wins===w0);
   spar.openSparring();
   const sparCards=[...document.getElementById('sparList').children];
-  ok('sala sparring: 7 schede, sfidabile solo il battuto, 3 livelli', G.screen==='scrSpar' && sparCards.length===7
+  ok('sala sparring: 11 schede, sfidabile solo il battuto, 3 livelli', G.screen==='scrSpar' && sparCards.length===11
      && sparCards.filter(c=>c.querySelector('button')).length===1 && document.getElementById('sparLvls').children.length===3);
   save.saveGame();
   resetCareer('fioretto','Nuovo');

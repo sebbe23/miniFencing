@@ -92,6 +92,7 @@ export function startLesson(chapId){
     opp, arch:MAESTRO, oppStats:{vel:3,tec:3,rif:3,con:3},
     weapon:G.weapon, conv:WEAPONS[G.weapon].conv,
     touches:BALANCE.TOUCHES,
+    piste:BALANCE.PISTE, startPos:BALANCE.START_POS.slice(), muts:[],
     score:[0,0], pos:BALANCE.START_POS.slice(),
     prio:null, missed:[false,false], exposed:[false,false],
     pressure:[0,0], consecTaken:[0,0], breathe:[breatheCount(0),2],

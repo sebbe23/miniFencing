@@ -44,19 +44,33 @@
 
   <!-- ============ HUB ============ -->
   <section id="scrHub" class="screen">
+    <div id="hubTop">
+      <h2 id="hubName"></h2>
+      <div id="hubWallet"><span class="wchip">◆ <b id="walletPts">0</b></span><span class="wchip wgems">✦ <b id="walletGems">0</b></span></div>
+    </div>
     <canvas id="cvHub" width="480" height="170"></canvas>
     <div>
       <div class="eyebrow" data-i18n="hub.eyebrow">Sala d'Armi</div>
-      <h2 id="hubName" style="font-size:20px;color:var(--white)"></h2>
       <div class="small" id="hubSub"></div>
     </div>
     <div id="hubGrid">
-      <button id="btnTorneo" class="primary"><span class="qico">🏆</span><span id="btnTorneoLbl" data-i18n="hub.career">Carriera</span></button>
+      <button id="btnAvoi" class="primary" style="grid-column:span 2"><span class="qico">🤺</span><span data-i18n="hub.avoi">A VOI!</span></button>
+      <button id="btnHubAthlete"><span class="qico">🎖</span><span data-i18n="hub.athlete">Atleta</span></button>
       <button id="btnHubTrain"><span class="qico">🎯</span><span data-i18n="hub.train">Allenamento</span></button>
-      <button id="btnHubAthlete"><span class="qico">🤺</span><span data-i18n="hub.athlete">Atleta</span></button>
       <button id="btnHubArchives"><span class="qico">📖</span><span data-i18n="hub.archives">Archivi</span></button>
+      <button id="btnShop"><span class="qico">🛍</span><span data-i18n="hub.shopQ">Negozio</span></button>
     </div>
     <div id="hubFoot"><button id="btnHubOpts" data-i18n-title="hub.opts" title="Opzioni">⚙</button></div>
+    <div class="hubOverlay" id="ovlAvoi" hidden>
+      <div class="hubPanel card">
+        <div class="hubPanelHead"><h3 data-i18n="hub.avoi">A VOI!</h3><button class="ovlClose ghost">✕</button></div>
+        <div class="menu">
+          <button id="btnTorneo"><span class="ico">🏆</span><span style="flex:1;text-align:left"><b id="btnTorneoLbl" data-i18n="hub.career">Carriera</b></span></button>
+          <button id="btnDaily"><span class="ico">📅</span><span style="flex:1;text-align:left"><b data-i18n="avoi.daily">Sfida del giorno</b><br><span class="small" id="avoiDailySub"></span></span></button>
+          <button id="btnEndless"><span class="ico">♾</span><span style="flex:1;text-align:left"><b data-i18n="avoi.endless">Pedana infinita</b><br><span class="small" id="avoiEndlessSub"></span></span></button>
+        </div>
+      </div>
+    </div>
     <div class="hubOverlay" id="ovlTrain" hidden>
       <div class="hubPanel card">
         <div class="hubPanelHead"><h3 data-i18n="hub.train">Allenamento</h3><button class="ovlClose ghost">✕</button></div>
@@ -75,7 +89,6 @@
           <button id="btnTrophies" data-i18n="hub.trophies">🏅 Trofei</button>
           <button id="btnStats" data-i18n="hub.profile">📋 Scheda tiratore</button>
           <button id="btnHubCustom" data-i18n="hub.customize">🎽 Personalizza</button>
-          <button id="btnShop" data-i18n="hub.shop">🛍 Negozio</button>
         </div>
       </div>
     </div>
@@ -175,6 +188,7 @@
     <div class="small" id="sumSub"></div></div>
     <div class="card" id="sumBody"></div>
     <div class="card" id="sumMaestro"></div>
+    <div class="card" id="sumChoice" hidden></div>
     <div class="card" id="sumCoach" hidden></div>
     <button id="btnCoach" class="ghost" hidden>🧠</button>
     <button id="btnSumGo" class="primary" data-i18n="sum.continue">Continua ▶</button>
@@ -221,6 +235,20 @@
     <div><div class="eyebrow" data-i18n="gloss.eyebrow">Glossario di sala</div><h2 style="font-size:18px" data-i18n="gloss.title">Regole e azioni</h2></div>
     <div class="card" id="glossBody"></div>
     <button id="btnGlossBack" class="ghost" data-i18n="gloss.back">← Indietro</button>
+  </section>
+
+  <!-- ============ PEDANA INFINITA ============ -->
+  <section id="scrEndless" class="screen">
+    <div><div class="eyebrow" data-i18n="endless.eyebrow">Pedana infinita</div><h2 style="font-size:18px" data-i18n="endless.title">Quanto dura la tua serie?</h2>
+    <div class="small" data-i18n="endless.desc">Incontri sempre più duri. Ogni 5: mini-boss. Ogni 10: boss. Batterli è un checkpoint e paga a tua scelta ◆ o ✦.</div></div>
+    <div class="card">
+      <div class="statrow"><span class="sname" data-i18n="endless.streak">Serie attuale</span><span class="sval" id="endStreak">0</span></div>
+      <div class="statrow"><span class="sname" data-i18n="endless.checkpoint">Checkpoint</span><span class="sval" id="endCheck">0</span></div>
+      <div class="statrow"><span class="sname" data-i18n="endless.best">Record</span><span class="sval" id="endBest">0</span></div>
+    </div>
+    <div class="card" id="endNext"></div>
+    <button id="btnEndlessGo" class="primary" data-i18n="endless.go">In pedana ▶</button>
+    <button id="btnEndlessBack" class="ghost" data-i18n="endless.back">← Sala d'armi</button>
   </section>
 
   <!-- ============ NEGOZIO ============ -->
