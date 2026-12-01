@@ -4,7 +4,7 @@
 import { BALANCE, rnd } from './balance.js';
 import { G } from './state.js';
 import { fnt, drawHero } from './sprites.js';
-import { lowres, backdrop } from './scenes.js';
+import { lowres, stage } from './scenes.js';
 import { playerPal } from './customize.js';
 import { saveGame } from './save.js';
 import { emit } from './events.js';
@@ -64,15 +64,16 @@ export function tickTrain(now){
 }
 export function renderTrain(now){
   const t=G.train, up=t&&t.state==='up';
+  let cw=480;
   const c=lowres('cvTrain',(x,w,h)=>{
-    backdrop(x,'palestra',false,40,w,h);
+    const gy=h-12; cw=w*2; stage(x,'palestra',false,w,h,gy);
     // il maestro: lama alzata quando è il momento (state==='up')
-    drawHero(x,150,102,-1,{pal:{suit:'#5a4632',trim:'#d9a441',mask:'#d8d4c4'},style:'maestro',weapon:G.weapon,
+    drawHero(x,Math.round(w/2+36),gy,-1,{pal:{suit:'#5a4632',trim:'#d9a441',mask:'#d8d4c4'},style:'maestro',weapon:G.weapon,
       pose:up?'salute':'guard',bare:true,expr:up?'effort':'calm',t:now/1000});
-    drawHero(x,80,102,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:t&&t.flash&&now-t.flash<250?'lunge':'guard',t:now/1000});
+    drawHero(x,Math.round(w/2-34),gy,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:t&&t.flash&&now-t.flash<250?'lunge':'guard',t:now/1000});
   });
   if(!c) return;
-  if(up){ c.fillStyle='#05060e'; c.font=fnt(21); c.textAlign='center'; c.fillText(i18nT('train.now'),302,52); c.fillStyle='#ffd84d'; c.fillText(i18nT('train.now'),300,50); }
-  if(t){ c.font=fnt(16); c.textAlign='left'; c.fillStyle='#05060e'; c.fillText(i18nT('train.hits',{hits:t.hits,round:t.round}),16,26);
-    c.fillStyle='#ece5d3'; c.fillText(i18nT('train.hits',{hits:t.hits,round:t.round}),14,24); }
+  if(up){ c.fillStyle='#05060e'; c.font=fnt(21); c.textAlign='center'; c.fillText(i18nT('train.now'),cw/2+2,c.canvas.height*.42+2); c.fillStyle='#ffd84d'; c.fillText(i18nT('train.now'),cw/2,c.canvas.height*.42); }
+  if(t){ c.font=fnt(16); c.textAlign='left'; c.fillStyle='#05060e'; c.fillText(i18nT('train.hits',{hits:t.hits,round:t.round}),16,c.canvas.height*.3+2);
+    c.fillStyle='#ece5d3'; c.fillText(i18nT('train.hits',{hits:t.hits,round:t.round}),14,c.canvas.height*.3); }
 }

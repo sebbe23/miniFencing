@@ -19,13 +19,16 @@ import { openEndless, startEndless, endlessUnlocked } from './endless.js';
 import { startSeasonMatch } from './season.js';
 import { unlock, sfx, music } from './audio.js';
 import { startLesson, abortLesson, openLessons, openGlossary, closeGlossary } from './tutorial.js';
-import { renderBout, drawTitle, drawPodium } from './scenes.js';
+import { renderBout, drawTitle, drawPodium, tickScreen, drawBlades, drawScreen, drawAppIcon, drawLogo } from './scenes.js';
+import { watchIcons } from './icons.js';
 import { startTrain, trainTap, trainReset, tickTrain, renderTrain } from './training.js';
 import { openSparring } from './sparring.js';
 import { openCustomize } from './customize.js';
 import { t, applyDom, locale, setLocale, locales } from './i18n/index.js';
 
 applyDom();   // testi statici di index.html (data-i18n) nella lingua corrente
+watchIcons(document.getElementById('app'));   // emoji → icone pixel, anche nei testi che arrivano dopo
+drawBlades();
 
 document.querySelectorAll('.wpick button').forEach(b=>{
   b.onclick=()=>{ document.querySelectorAll('.wpick button').forEach(x=>x.classList.remove('sel'));
@@ -179,12 +182,27 @@ function loop(now){
   if(G.screen==='scrBout'&&G.bout){ tickTimer(now); renderBout(now); }
   if(G.screen==='scrTrain'){ tickTrain(now); renderTrain(now); }
   if(G.screen==='scrWin') drawPodium();
+  tickScreen(now);
   requestAnimationFrame(loop);
 }
 drawTitle();
 refreshTitle();
 // il titolo è l'unica canvas one-shot disegnata prima che VT323 sia garantito: ridisegno a font pronto
 document.fonts.ready.then(()=>{ drawTitle(); });
+/* rotazione e ridimensionamento: la scena della schermata attiva prende la nuova misura */
+addEventListener('resize',()=>{ if(G.screen&&G.screen!=='scrBout') drawScreen(G.screen); });
+/* splash d'avvio: icona e logo, poi via appena il gioco è pronto */
+(function splash(){
+  const el=document.getElementById('splash'); if(!el) return;
+  const cv=el.querySelector('canvas'); const x=cv.getContext('2d'); x.imageSmoothingEnabled=false;
+  x.fillStyle='#0b0d1c'; x.fillRect(0,0,cv.width,cv.height);
+  const ic=document.createElement('canvas'); ic.width=96; ic.height=96; drawAppIcon(ic.getContext('2d'),96,96,false);
+  x.drawImage(ic,(cv.width-96)>>1,0); drawLogo(x,cv.width/2,108,0);
+  setTimeout(()=>{ const x2=ic.getContext('2d'); drawAppIcon(x2,96,96,true); x.drawImage(ic,(cv.width-96)>>1,0); },350);
+  const t0=performance.now();
+  Promise.race([document.fonts.ready,new Promise(r=>setTimeout(r,1500))]).then(()=>{
+    setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),400); },Math.max(0,700-(performance.now()-t0))); });
+})();
 requestAnimationFrame(loop);
 /* service worker (PWA): solo su https o localhost */
 if('serviceWorker' in navigator && (location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){

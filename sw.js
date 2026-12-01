@@ -1,6 +1,6 @@
 /* Service worker Mini Fencing — cache-first con precache versionato.
    Per pubblicare un aggiornamento: incrementare CACHE. */
-const CACHE = 'minifencing-v17';
+const CACHE = 'minifencing-v18';
 const ASSETS = [
   './',
   './index.html',
@@ -43,8 +43,12 @@ const ASSETS = [
   './js/school.js',
   './js/customize.js',
   './js/themes.js',
+  './js/icons.js',
   './assets/fonts/VT323-Regular.ttf',
   './assets/fonts/OFL.txt',
+  './assets/fonts/Silkscreen-Regular.ttf',
+  './assets/fonts/Silkscreen-Bold.ttf',
+  './assets/fonts/OFL-Silkscreen.txt',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

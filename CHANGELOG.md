@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.4 (2026-12-01)
+
+- Nuova interfaccia a tutto schermo, pensata per i telefoni di oggi: in ogni schermata la scena in pixel art arriva fino al bordo in alto e si allarga con lo schermo (pixel ×2 sui telefoni, ×3 sui tablet), i comandi stanno in basso sotto il pollice e l'azione principale resta sempre nello stesso punto.
+- Tema scuro «Notturna»: pannelli blu notte, oro del tabellone, azzurro del bordo pedana; pulsanti lucidi come quelli dell'assalto in tutto il gioco; nuovo carattere pixel per titoli e pulsanti (Silkscreen).
+- Ogni schermata ha la sua scena viva: carriera, tabellone con l'avversario di fronte, fine assalto con vincitore e sconfitto, bottega del sarto, bacheca dei trofei, lezioni, archivio, sparring, stagione e pedana infinita.
+- Assalto: la pedana è più alta, sopra c'è il tetto del palazzetto con i fari, i tasti delle azioni sono grandi e riempiono il pannello.
+- Logo disegnato in pixel nel titolo, nuova icona dell'app (lampade del tabellone e lame incrociate) e schermata d'avvio.
+- Icone pixel al posto delle emoji in menu, liste e trofei; i menu della sala d'armi salgono dal basso come un foglio.
+
 ## 0.0.3 (2026-12-01)
 
 - Nuova grafica pixel art in tutto il gioco: schermidori ridisegnati con volumi, contorni, lamé, volti ed espressioni; ogni avversario ha un carattere suo (capelli, corporatura, sguardo, modo di stare in guardia) e i colori della personalizzazione.
