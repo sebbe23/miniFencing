@@ -174,7 +174,7 @@ export function openLessons(){
 /* ============================================================
    === GLOSSARIO ===
    ============================================================ */
-const GLOSS_ORDER=['AT','FA','PR','CT','PF','KT','RM','SF','SB','BR'];
+const GLOSS_ORDER=['AT','FA','PR','CT','PF','KT','RM','BA','SF','SB','BR'];
 export function openGlossary(){
   const body=document.getElementById('glossBody');
   const row=txt=>'<div class="small" style="margin:6px 0">'+txt+'</div>';

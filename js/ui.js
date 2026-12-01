@@ -1,7 +1,7 @@
 /* ============================================================
    === UI: schermate, refresh, DOM dinamico ===
    ============================================================ */
-import { BALANCE } from './balance.js';
+import { BALANCE, reachKind } from './balance.js';
 import { ACTS, ACT_INFO, WEAPONS } from './data.js';
 import { ARCH } from './archetypes.js';
 import { G, archUnlocked } from './state.js';
@@ -11,7 +11,7 @@ import { openSchool } from './school.js';
 import { drawBust, fnt } from './sprites.js';
 import { drawHub, drawPodium, lowres, stage, drawScreen, setSceneData } from './scenes.js';
 import { drawHero, silLook } from './pixel.js';
-import { validActs, distLbl, gapToDist } from './combat.js';
+import { validActs, distLbl, distOf } from './combat.js';
 import { t } from './i18n/index.js';
 import { readSave, loadGame, saveGame } from './save.js';
 import { music } from './audio.js';
@@ -61,6 +61,15 @@ export function refreshTitle(){
   list.style.display=any?'flex':'none';
 }
 export function setVerdict(t){ document.getElementById('verdictTxt').textContent=t; }
+/* minuto di pausa: consiglio del maestro e recupero, nel pannello sotto la pressione fino al tempo dopo */
+export function showPause(pz){
+  const p=document.getElementById('scoutPanel'), K=BALANCE.PAUSE;
+  p.innerHTML='';
+  const h=document.createElement('b'); h.style.color='var(--yellow)'; h.textContent=t('pause.title',{s:pz.score.join('–')});
+  const q=document.createElement('div'); q.textContent=pz.tip;
+  const fx=document.createElement('div'); fx.className='small'; fx.textContent=t('pause.fx',{p:K.press,b:K.breathe,e:K.energy});
+  p.append(h,q,fx); p.dataset.pause='1'; p.hidden=false;
+}
 
 /* --- toast: notifiche transitorie (trofei, settimanali) --- */
 export function toast(txt){
@@ -105,6 +114,7 @@ export function renderScout(){
   if(!b||b.lesson){ p.hidden=true; return; }
   const id=b.arch.id, rec=G.archive[id];
   let html='<b style="color:var(--brass)">📓 '+b.arch.nome+'</b><br>';
+  if(b.h) html+='<span class="small">'+t('scout.height',{cm:b.h[1],k:t('reach.'+reachKind(b.h[1])),me:b.h[0]})+'</span><br>';
   if(rec&&archUnlocked(id)){
     const tot=Object.values(rec.counts).reduce((s,v)=>s+v,0)||1;
     const top=Object.entries(rec.counts).sort((x,y)=>y[1]-x[1]).slice(0,3);
@@ -118,8 +128,15 @@ export function renderScout(){
 export function refreshBoutUI(){
   const b=G.bout; if(!b)return;
   document.getElementById('btnScout').style.display=b.lesson?'none':'';
-  const gap=b.pos[1]-b.pos[0], d=gapToDist(gap);
-  document.getElementById('distLbl').textContent=t('bout.dist',{d:distLbl(d).toUpperCase(),n:d,pos:b.pos[0]});
+  const d=distOf(0,b), dO=distOf(1,b);   // misure personali: con stature diverse possono non coincidere
+  document.getElementById('distLbl').textContent= d===dO ? t('bout.dist',{d:distLbl(d).toUpperCase(),n:d,pos:b.pos[0]})
+    : t('bout.dist2',{a:distLbl(d).toUpperCase(),b:distLbl(dO).toUpperCase(),pos:b.pos[0]});
+  // spada: «Al braccio» prende l'ottavo posto della pulsantiera, «Abbandona» sale nella barra in alto
+  { const spada=b.weapon==='spada', q=document.getElementById('btnQuit'), ba=document.getElementById('aBA');
+    ba.hidden=!spada;
+    const top=document.getElementById('boutTop'), acts=document.getElementById('actions');
+    if(spada&&q.parentElement!==top){ top.insertBefore(q,document.getElementById('timerWrap')); q.classList.add('topQuit'); }
+    else if(!spada&&q.parentElement!==acts){ acts.appendChild(q); q.classList.remove('topQuit'); } }
   const valid=validActs(0), choosing=b.phase==='choose';
   for(const a of ACTS){ const id=ACT_INFO[a].btn; if(!id)continue;
     const el=document.getElementById(id);
@@ -130,6 +147,9 @@ export function refreshBoutUI(){
   document.getElementById('pressFill').style.width=b.pressure[0]+'%';
   document.getElementById('pressVal').textContent=Math.round(b.pressure[0]);
   document.getElementById('pressVal').style.color=b.pressure[0]>sogliaOf(0)?'var(--danger)':'var(--dim)';
+  // energia della giornata di gara (solo tornei): sotto 50 stanco, sotto 25 stremato
+  { const w=document.getElementById('enWrap'), v=document.getElementById('enVal'), F=BALANCE.FATIGUE;
+    w.hidden=b.en==null; if(b.en!=null){ v.textContent=Math.round(b.en); v.style.color=b.en<F.low2?'var(--danger)':b.en<F.low1?'var(--yellow)':'var(--white)'; } }
 }
 
 export function refreshOpts(){
@@ -219,6 +239,10 @@ export function openBracket(){
       '<span class="res">'+(i<br.round?br.results[i]+' ✓':i===br.round?'▶':'')+'</span>';
     list.appendChild(div);
   });
+  { const e=Math.round(br.energy??BALANCE.FATIGUE.start), F=BALANCE.FATIGUE, row=document.createElement('div');
+    row.className='small'; row.style.margin='0 0 6px';
+    row.textContent=t('brk.energy',{e})+(e<F.low2?' · '+t('brk.energyLow2'):e<F.low1?' · '+t('brk.energyLow1'):'');
+    list.prepend(row); }
   document.getElementById('btnFight').textContent=t(br.round===tot-1?'brk.fightFinal':'brk.fight');
   show('scrBracket');
 }
@@ -250,6 +274,7 @@ export function openSummary(sum){
   let html='<h3>'+t('sum.yourActions',{n:tempi})+'</h3>'+bar(used,tempi);
   if(Object.keys(made).length) html+='<h3 style="margin-top:8px">'+t('sum.touchesMade')+'</h3>'+bar(made,Math.max(...Object.values(made)));
   if(Object.keys(taken).length) html+='<h3 style="margin-top:8px">'+t('sum.touchesTaken')+'</h3>'+bar(taken,Math.max(...Object.values(taken)),'var(--danger)');
+  if(sum.energy!=null) html+='<div class="small" style="margin-top:8px">'+t('sum.energy',{e:sum.energy,n:sum.energyNext})+'</div>';
   document.getElementById('sumBody').innerHTML=html;
   // il commento del maestro
   let mtxt;

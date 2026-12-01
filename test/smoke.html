@@ -282,6 +282,20 @@ try{
   G.bout.pos=[4,6]; // gap 2 → dist 1: misura stretta
   const v2=combat.validActs(0);
   ok('misura stretta: AT/FA/PF/RM validi', v2.has('AT')&&v2.has('FA')&&v2.has('PF')&&v2.has('RM'));
+  // misura per altezza: la distanza è una, la misura dipende dall'allungo di chi tira
+  G.bout={pos:[4,8],breathe:[2,2],h:[178,195]};   // gap 4
+  ok('altezza: a 4 caselle il 195 cm è in misura d\'allungo, il 178 in marcia', combat.distOf(1)===2&&combat.distOf(0)===3);
+  ok('altezza: chi è in marcia ha solo l\'attacco in marcia, il lungo ha tutto', !combat.validActs(0).has('FA')&&combat.validActs(1).has('FA')&&combat.validActs(1).has('KT'));
+  G.bout.pos=[4,6]; G.bout.h=[166,195];             // gap 2
+  ok('altezza: a 2 caselle il lungo è in corpo a corpo, il basso in allungo', combat.distOf(1)===0&&combat.distOf(0)===2&&!combat.validActs(1).has('FA')&&combat.validActs(0).has('FA'));
+  G.bout.h=[178,178];
+  ok('altezza: stature uguali = fasce di sempre', [1,2,3,4,5,6].every(g=>{ G.bout.pos=[4,4+g]; return combat.distOf(0)===combat.gapToDist(g)&&combat.distOf(1)===combat.gapToDist(g); }));
+  G.bout.h=[188,169];
+  ok('altezza: soglie 189/168 (188 e 169 restano medi)', [1,2,3,4,5].every(g=>{ G.bout.pos=[4,4+g]; return combat.distOf(0)===combat.gapToDist(g)&&combat.distOf(1)===combat.gapToDist(g); }));
+  { const B=await import('../js/balance.js');
+    ok('altezza: vantaggio percentuale con tetto ±10%', Math.abs(B.heightEdge(195,175,0.003)-0.06)<1e-9 && B.heightEdge(200,150,0.004)===0.10 && B.heightEdge(160,200,0.003)===-0.10);
+    ok('altezza: statura avversario tipica ± 4 cm, deterministica', [1,77,12345].every(sd=>{ const h=combat.oppHeight({arch:'mur'},ARCH.mur,sd); return h>=191&&h<=199&&h===combat.oppHeight({arch:'mur'},ARCH.mur,sd); })
+       && combat.oppHeight({arch:'spe'},ARCH.spe,5)===G.height); }
   G.bout=null;
   ok('oppStats scala con diff', ai.oppStats({arch:'agg',diff:2}).vel===Math.round(5+2*0.9));
   ok('gapToDist clamp', combat.gapToDist(1)===0&&combat.gapToDist(9)===4);
@@ -755,7 +769,9 @@ try{
   ok('profilo: palmarès, record e titolo', G.screen==='scrStats' && document.getElementById('stBody').innerHTML.includes('Rivale Test')
      && document.getElementById('stBody').innerHTML.includes('Serie migliore') && document.getElementById('stTitle').textContent.includes('Campione Regionale'));
   cust.openCustomize();
-  ok('personalizza: gruppi, swatch e selezione', G.screen==='scrCustom' && document.querySelectorAll('#cusBody .card').length===6
+  ok('personalizza: statura con cursore 160–200 e allungo', !!document.getElementById('cusHeight') && document.getElementById('cusHeight').min==='160'
+     && document.getElementById('cusHeight').max==='200' && document.getElementById('cusHeightLbl').textContent.includes(G.height+' cm'));
+  ok('personalizza: gruppi, swatch e selezione', G.screen==='scrCustom' && document.querySelectorAll('#cusBody .card').length===7
      && document.querySelectorAll('#cusBody .swatch').length>=17 && document.querySelector('#cusBody .swatch.sel')!==null);
   const lockedSw=[...document.querySelectorAll('#cusBody .swatch:disabled')];
   ok('swatch bloccati per requisiti mancanti', lockedSw.length>=3);
@@ -803,6 +819,87 @@ try{
   G.elite=true; ui.show('scrHub');
   ok('accento circuito su body[data-circuit]', ds0==='0' && ds2==='2' && document.body.dataset.circuit==='elite');
   G.elite=false; G.circuit=0;
+  localStorage.clear();
+
+  // --- regole vere: colpo al braccio, cartellini, non combattività, tempi, fatica ---
+  { const evs=[]; const hr=e=>evs.push(e.ev); events.on('turn:resolved',hr);
+    const opp=(extra)=>Object.assign({arch:'att',nome:'Regole',pal:ARCH.att.pal,diff:1,seed:42},extra||{});
+    const start=async(w,extra)=>{ resetCareer(w,'Regole'); G.lessonDone=true; combat.newBout(opp(extra)); await sleep(1750);
+      G.bout.h=[178,178]; G.bout.phase='resolve'; return G.bout; };
+    // colpo al braccio: solo spada, solo da lontano
+    let b=await start('spada');
+    b.pos=[4,7];   // gap 3 → fascia 2
+    ok('braccio: in spada valido a misura d\'allungo', combat.validActs(0).has('BA'));
+    b.pos=[4,8];   // fascia 3
+    const ba3=combat.validActs(0).has('BA'); b.pos=[4,6];   // fascia 1
+    ok('braccio: valido in marcia, non a misura stretta', ba3 && !combat.validActs(0).has('BA'));
+    ok('braccio: celle della matrice (sulla preparazione d\'attacco va al bersaglio, sulla presa di ferro perde)',
+       cellFor('BA','RM').code==='L'&&cellFor('BA','PF').code==='R'&&cellFor('BA','AT').code==='C:braccio_L'&&cellFor('AT','BA').flip===true);
+    b=await start('fioretto'); b.pos=[4,7];
+    ok('braccio: non esiste in fioretto', !combat.validActs(0).has('BA'));
+    // corpo a corpo in fioretto: giallo, poi rosso con stoccata all'altro
+    b.pos=[5,6]; evs.length=0;
+    combat.resolveTurn('SF','PR');
+    const c1=evs.at(-1);
+    ok('corpo a corpo: cartellino giallo a chi lo provoca, niente stoccata', c1.card&&c1.card.side===0&&c1.card.k==='y'
+       && b.cards[0].join()==='y' && b.score.join()==='0,0' && b.pos.join()==='5,6');
+    combat.resolveTurn('SF','PR');
+    const c2=evs.at(-1);
+    ok('corpo a corpo recidivo: rosso, stoccata all\'avversario', c2.card.k==='r' && b.cards[0].join()==='y,r' && b.score.join()==='0,1');
+    b=await start('spada'); b.pos=[5,6]; evs.length=0;
+    combat.resolveTurn('SF','PR');
+    ok('corpo a corpo in spada: nessun cartellino', !evs.at(-1).card && b.cards[0].length===0);
+    // non combattività: un minuto senza stoccate, sanzionato chi ha attaccato meno
+    b=await start('fioretto'); b.quiet=58; b.offN=[1,0]; evs.length=0;
+    combat.resolveTurn('HS','HS');
+    ok('passività: P rosso a chi non attacca = stoccata all\'altro', b.pcards.join()==='0,1' && b.score.join()==='1,0'
+       && evs.at(-1).passivity.join()==='1' && b.quiet===0 && b.pos.join()===b.startPos.join());
+    b.quiet=58; b.offN=[1,0];
+    combat.resolveTurn('HS','HS');
+    ok('passività: secondo minuto = P nero, assalto perso', b.pcards[1]===2 && b.winner===0 && combat.boutOver(b));
+    b=await start('fioretto'); b.quiet=58; b.offN=[1,1];
+    combat.resolveTurn('HS','HS');
+    ok('passività a parità d\'attacchi: P rosso a tutti e due', b.pcards.join()==='1,1' && b.score.join()==='1,1');
+    b=await start('fioretto'); b.quiet=40; b.pos=[4,6];
+    combat.resolveTurn('AT','SB');   // un'azione che non segna non azzera il minuto, una stoccata sì
+    const q1=b.quiet; b.score[0]=0; b.quiet=40; b.pos=[5,6];
+    combat.resolveTurn('AT','BR');
+    ok('passività: il minuto si azzera solo con una stoccata', q1>40 && (b.score[0]===0||b.quiet===0));
+    b=await start('sciabola'); b.quiet=58;
+    combat.resolveTurn('HS','HS');
+    ok('passività: non si applica in sciabola', b.pcards.join()==='0,0');
+    // tempi: a 10 stoccate due tempi da 3:00, poi pausa
+    b=await start('fioretto',{touches:10});
+    ok('tempi: assalto a 10 = 2 tempi da 3:00', b.nPer===2 && b.period===1 && b.clock===180);
+    b.clock=2; b.pressure=[50,50]; b.pos=[5,7]; evs.length=0;
+    combat.resolveTurn('HS','HS');
+    ok('fine primo tempo: pausa, secondo tempo da 3:00, posizioni e pressione', b.period===2 && b.clock===180
+       && !!evs.at(-1).pause && b.pos.join()===b.startPos.join() && b.pressure[0]<50);
+    b=await start('fioretto');
+    ok('tempi: assalto a 5 = tempo unico', b.nPer===1);
+    b=await start('sciabola',{touches:15});
+    ok('sciabola: niente tempi, pausa a 8', b.nPer===1 && b.sabreBreak===8);
+    b.score=[8,3]; evs.length=0;
+    combat.resolveTurn('HS','HS');
+    ok('sciabola: pausa una sola volta a metà stoccate', !!evs.at(-1).pause && b.breakDone===true);
+    combat.resolveTurn('HS','HS');
+    ok('sciabola: nessuna seconda pausa', !evs.at(-1).pause);
+    // fatica: solo nel torneo di carriera, scende con le azioni, cala vel sotto 25
+    resetCareer('fioretto','Fatica'); G.lessonDone=true; newBracket();
+    ok('fatica: il tabellone parte a 100 di energia', G.bracket.energy===BALANCE.FATIGUE.start);
+    combat.newBout(G.bracket.opps[0]); await sleep(1750); b=G.bout; b.phase='resolve'; b.pos=[4,9];
+    ok('fatica: assalto di torneo con energia', b.en===100);
+    combat.resolveTurn('SF','SB');
+    const en1=b.en;
+    b.en=24;
+    ok('fatica: le azioni costano, stremato = vel −1', en1<100 && combat.statOf(0,'vel')===G.stats.vel-BALANCE.FATIGUE.velMalus);
+    combat.resolveTurn('BR','HS');
+    ok('fatica: respirare recupera energia', b.en>24);
+    G.bout=null; await sleep(1100);
+    combat.newBout(opp({spar:true})); await sleep(1750);
+    ok('fatica: lo sparring non stanca', G.bout.en===null);
+    G.bout=null; await sleep(1100);
+    events.off('turn:resolved',hr); }
   localStorage.clear();
 
   // --- precache del service worker: ogni asset elencato deve esistere ---

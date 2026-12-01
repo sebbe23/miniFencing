@@ -16,13 +16,14 @@
    Fairness: i tell restano veritieri (a valle della scelta);
    nessuna inflazione di stat. Tutte le manopole in balance.js.
    ============================================================ */
-import { BALANCE, rnd, clamp } from './balance.js';
+import { BALANCE, rnd, clamp, measureBand } from './balance.js';
 import { MATRIX, cellFor, flipCode, ACTS } from './data.js';
 import { G } from './state.js';
 import { on } from './events.js';
 import { bonus } from './perks.js';
 
-const distOf=b=>clamp(b.pos[1]-b.pos[0]-1,0,4);
+// misura personale del lato s (0 = giocatore): con le stature diverse, ognuno ha la sua
+const distOf=(b,s=0)=>measureBand(b.pos[1]-b.pos[0], b.h?b.h[s]:null);
 const bandOf=p=>p>=70?'h':p>=40?'m':'l';
 const lastOf=arr=>arr.length?arr[arr.length-1]:'-';
 const sum=o=>{ let s=0; for(const k in o) s+=o[k]; return s; };
@@ -36,7 +37,7 @@ export function coarseKeyOf(b){ return distOf(b)+'|'+(b.prio===null?'n':b.prio);
 /* stesso contesto ma dal punto di vista del lato 1 (per il fantasma) */
 export function ghostCtxKey(b){
   const pr=b.prio===null?'n':(b.prio===1?0:1);
-  return distOf(b)+'|'+pr+'|'+bandOf(b.pressure[1])+'|'+lastOf(b.lastActs[1]);
+  return distOf(b,1)+'|'+pr+'|'+bandOf(b.pressure[1])+'|'+lastOf(b.lastActs[1]);
 }
 
 /* ---------- modello per assalto ---------- */
@@ -88,6 +89,14 @@ function contested2(code,b){ // EV della cella contesa per l'IA
     case 'C:ferro_L':  return 1-2*clamp(P.ferroVsFinta+s0.rif*P.ferroRif+bonus('ferro'),0,1);
     case 'C:ktpar_R':  return 2*clamp(P.ktParata+s1.rif*P.ktRif,0,1)-1;
     case 'C:ktpar_L':  return 1-2*clamp(P.ktParata+s0.rif*P.ktRif+bonus('parata'),0,1);
+    case 'C:braccio_R': return clamp(P.braccioVsAtt+s1.rif*P.braccioRif,0,1);     // altrimenti doppia (EV 0 in spada)
+    case 'C:braccio_L': return -clamp(P.braccioVsAtt+s0.rif*P.braccioRif,0,1);
+    case 'C:braccioSF_R': { const p=clamp(P.braccioVsPasso+s1.rif*P.braccioRif,0,1); return p-0.5*(1-p); }   // se manca resto scoperto
+    case 'C:braccioSF_L': { const p=clamp(P.braccioVsPasso+s0.rif*P.braccioRif,0,1); return 0.5*(1-p)-p; }
+    case 'C:braccioF_R': return 2*clamp(P.braccioVsFinta+s1.tec*P.braccioTec,0,1)-1;
+    case 'C:braccioF_L': return 1-2*clamp(P.braccioVsFinta+s0.tec*P.braccioTec,0,1);
+    case 'C:ktba_R':   return clamp(P.ktBraccio+s1.rif*P.ktBraccioRif,0,1);
+    case 'C:ktba_L':   return -clamp(P.ktBraccio+s0.rif*P.ktBraccioRif+bonus('parata'),0,1);
     case 'C:kt_R':     return 2*clamp(P.ktVsArr+s1.tec*P.ktTec,0,1)-1;
     case 'C:kt_L':     return 1-2*clamp(P.ktVsArr+s0.tec*P.ktTec+bonus('ct'),0,1);
   }

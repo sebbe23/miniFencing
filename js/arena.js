@@ -15,7 +15,7 @@ import { mutLine } from './mutators.js';
 import { t } from './i18n/index.js';
 import { clockLbl, boutOver, playerWon, gapToDist } from './combat.js';
 import { W, H, C32, cMix, mixh, Raster, charFor, STYLES, Fencer, drawChar, stepTail,
-         ANIM, P, G0, LUNGE, HIT, HIT2, WIN, LOSE, SAL1, SAL2, LOOK, digit, drawFX } from './pixel.js';
+         ANIM, P, G0, LUNGE, HIT, HIT2, WIN, LOSE, SAL1, SAL2, LOOK, digit, drawFX, hsOf } from './pixel.js';
 
 /* pedana: 30 px per posizione, 55 px di margine oltre le linee di fondo */
 export const SP=30, PX0=55, GY=142;
@@ -23,9 +23,9 @@ export const posX=p=>PX0+p*SP;
 const worldOf=P=>posX(P-1)+PX0;
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LUNGES=['AT','FA','PF','RM'];
-const OFFENSIVE=new Set(['AT','FA','CT','PF','RM']);
+const OFFENSIVE=new Set(['AT','FA','CT','PF','RM','BA']);
 /* istante (ms) in cui la punta arriva, per azione; ferro e parata: istante del contatto di lama */
-const CONTACT={AT:330,FA:500,PR:350,CT:215,PF:520,RM:480,KT:420,SF:300,SB:300,BR:300,HS:300};
+const CONTACT={AT:330,FA:500,PR:350,CT:215,PF:520,RM:480,KT:420,BA:250,SF:300,SB:300,BR:300,HS:300};
 const CLANG={PR:240,PF:300,KT:330};
 const LAND={AT:320,FA:480,PF:500,RM:210};
 
@@ -152,6 +152,7 @@ function ensure(b){
   const P0=b.piste||14, SPOS=b.startPos||[4,9];
   const L=new Fencer(charFor(playerPal(),'me',b.weapon),posX(b.pos[0]),1);
   const Rf=new Fencer(charFor(b.opp.pal,styleOf(b),b.weapon),posX(b.pos[1]),-1);
+  if(b.h){ L.hs=hsOf(b.h[0]); Rf.hs=hsOf(b.h[1]); }   // statura: figure e affondi in proporzione
   V={b, R:new Raster(), bg:bgFor(boutThemeId(),boutFinale(),P0,SPOS), P:P0, gt:0, last:performance.now(), freeze:0, flash:0, shake:0,
      fx:[], q:[], anim:null, busy:false, reveal:0, pend:[0,0], L, Rf, F:[L,Rf], cam:0, done:false};
   V.cam=clamp((posX(b.pos[0])+posX(b.pos[1]))/2-W/2,0,V.bg.WW-W);
@@ -182,7 +183,7 @@ function startSalute(){
 function startClash(a){
   const b=V.b, {aL,aR,ev}=a, from=a.from||b.pos, now=performance.now();
   V.q=[]; V.busy=true; V.done=false;
-  const d0=gapToDist(from[1]-from[0]);
+  const d0=gapToDist(from[1]-from[0]), dS=a.dS||[d0,d0];   // misura personale di ognuno
   const raw=[from[0]+ev.moves[0],from[1]+ev.moves[1]];
   if(raw[1]-raw[0]<1){ const m=(raw[0]+raw[1])/2; raw[0]=Math.floor(m); raw[1]=raw[0]+1; }
   const acts=[aL,aR], disp=[(raw[0]-from[0])*SP,(from[1]-raw[1])*SP];
@@ -190,10 +191,10 @@ function startClash(a){
     const p=rebase(f,posX(from[i])), A=acts[i], D=disp[i];
     let keys;
     if(A==='SF'||A==='SB') keys=stepAnim(D?Math.sign(D):(A==='SF'?1:-1),Math.max(1,Math.round(Math.abs(D)/SP)));
-    else keys=animFor(A,d0,LUNGES.includes(A)?Math.max(0,D):D);
+    else keys=animFor(A,dS[i],LUNGES.includes(A)?Math.max(0,D):D);
     f.play(keys,V.gt,p);
     // polvere all'atterraggio dell'affondo e dei passi
-    if(LAND[A]) at(LAND[A],()=>V.fx.push({k:'dust',x:f.base+f.dir*((d0===0?0:d0===1?.45:1)*LUNGE.rx+LUNGE.ff+4),y:GY-1,t0:performance.now()}));
+    if(LAND[A]) at(LAND[A],()=>V.fx.push({k:'dust',x:f.base+f.dir*((dS[i]===0?0:dS[i]===1?.45:1)*LUNGE.rx+LUNGE.ff*(f.hs||1)+4),y:GY-1,t0:performance.now()}));
     if(A==='SF'||A==='SB') [160,480].forEach((tt,j)=>at(tt,()=>V.fx.push({k:'dust',x:f.base+f.dir*(A==='SF'?30+j*15:-30-j*15),y:GY-1,t0:performance.now()})));
     if(A==='BR') for(let k=0;k<3;k++) at(300+k*240,()=>{ const h=f.last&&f.last.head; if(h) V.fx.push({k:'puff',x:h[0]+V.cam+f.dir*8,y:h[1]+3,d:f.dir,t0:performance.now()}); });
   });
@@ -272,6 +273,11 @@ export function renderBout(now){
     const cc=C32(b.overtime?'#ffd84a':cs<=30?'#ff6050':'#9ad8ff');
     digit(R,mm,105,9,cc,2); R.rect(113,12,2,2,cc); R.rect(113,16,2,2,cc); digit(R,(ss/10)|0,117,9,cc,2); digit(R,ss%10,125,9,cc,2); }
   for(const s of [0,1]){ const x=s?162:68, on=b.overtime&&b.lotPrio===s; R.rect(x,23,10,5,C32(on?'#ffd84a':'#2a2610')); if(on) R.rect(x+1,24,3,1,C32('#fff4c0')); }
+  // cartellini accanto alla spia di priorità: gialli e rossi del corpo a corpo, poi i P della non combattività
+  for(const s of [0,1]){ const list=((b.cards&&b.cards[s])||[]).slice(); const pc=(b.pcards&&b.pcards[s])||0;
+    if(pc>=1) list.push('pr'); if(pc>=2) list.push('pb');
+    list.slice(0,4).forEach((k,i)=>{ const x=s?155-i*4:82+i*4, col=k==='y'?'#f0c432':k==='b'||k==='pb'?'#000000':'#ff4a3c';
+      R.rect(x,23,3,5,C32(col)); if(k==='pb') R.rect(x,23,3,1,C32('#8a8aa0')); if(k[0]==='p') R.rect(x+1,25,1,1,C32(k==='pb'?'#ffffff':'#4a0a08')); }); }
   // schermidori
   for(const f of V.F) f.base-=cam;
   V.F.forEach(f=>stepTail(f,V.gt,GY));
@@ -298,7 +304,7 @@ export function renderBout(now){
   if(!b.lesson) txt(c,b.arch.nome,470,40,15,'#b8c0e8','right');
   c.fillStyle='#05060e'; c.fillRect(388,47,82,8); c.fillStyle='#d9a441'; c.fillRect(389,48,80*b.pressure[1]/100,6);
   // arma e stoccate, match point, regole speciali
-  txt(c,t('bout.touchesLbl',{w:WEAPONS[b.weapon].label.toUpperCase(),n:b.touches})+(b.overtime?' · '+t('bout.prioLot'):''),240,88,15,'#c8d0ff','center');
+  txt(c,t('bout.touchesLbl',{w:WEAPONS[b.weapon].label.toUpperCase(),n:b.touches})+(b.nPer>1&&!b.overtime?' · '+t('bout.period',{n:b.period,tot:b.nPer}):'')+(b.overtime?' · '+t('bout.prioLot'):''),240,88,15,'#c8d0ff','center');
   if(b.phase!=='intro'&&!boutOver(b)&&(b.score[0]===b.touches-1||b.score[1]===b.touches-1)&&(now/500|0)%2) txt(c,t('bout.matchpoint'),240,106,17,'#ffd84d','center');
   if(b.muts&&b.muts.length) txt(c,mutLine(b.muts),240,124,15,'#c9a0ff','center');
   // priorità della convenzione (triangolo sul tiratore che ce l'ha) e sorteggio del supplementare

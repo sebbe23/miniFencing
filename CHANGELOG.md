@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.0.6 (2026-12-01)
+
+- La misura dipende dalla statura: ognuno ha il suo allungo. Un 195 cm tocca da una casella più lontano, un 166 cm deve arrivare una casella più vicino; con stature diverse in pedana si vedono due misure (la tua e quella dell'avversario). Piccolo vantaggio percentuale d'allungo per il più alto (al massimo 10%).
+- Statura del tuo schermidore in Personalizza (160–200 cm, bloccata durante un torneo); ogni avversario ha la sua, e il taccuino la mostra. Gli sprite crescono e si accorciano con la statura.
+- Spada: colpo al braccio (tasto 8), da misura d'allungo o di marcia. Forte contro chi avanza o finge, perde contro presa di ferro e controtempo; se l'avversario rompe la misura resti scoperto. A volte è un colpo al piede.
+- Fioretto e sciabola: il corpo a corpo provocato è sanzionato. Prima cartellino giallo, poi rosso con stoccata all'avversario. I cartellini si vedono sul tabellone.
+- Non combattività (fioretto e spada): un minuto di scherma senza stoccate e chi ha attaccato meno prende il P rosso (stoccata all'avversario); la seconda volta il P nero, assalto perso.
+- Assalti a 10 e 15 stoccate in tempi da 3 minuti con un minuto di pausa: si torna sulle linee, cala la pressione, si recupera un respiro e il maestro dà un consiglio sull'avversario. In sciabola la pausa arriva a metà stoccate.
+- Fatica nella giornata di gara: nei tornei di carriera l'energia cala con le azioni e si recupera solo in parte fra un assalto e l'altro (di più con la concentrazione). Sotto 50 hai meno tempo per scegliere e l'affondo è più corto, sotto 25 la velocità conta un punto in meno.
+- IA: tiene conto della misura dell'avversario (non entra più nell'allungo di chi è più alto) e si adatta a chi cerca il braccio.
+
 ## 0.0.5 (2026-12-01)
 
 - Nuova interfaccia a tutto schermo, pensata per i telefoni di oggi: in ogni schermata la scena in pixel art arriva fino al bordo in alto e si allarga con lo schermo (pixel ×2 sui telefoni, ×3 sui tablet), i comandi stanno in basso sotto il pollice e l'azione principale resta sempre nello stesso punto.
