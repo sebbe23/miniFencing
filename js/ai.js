@@ -24,7 +24,8 @@ export function aiChoose(){
     iMissed:b.missed[1], myPress:b.pressure[1],
     pisteLow: b.pos[1] >= (b.piste||BALANCE.PISTE)-3,
     heFeints: last.filter(a=>a==='FA').length>=2,
-    heAttacks: last.filter(a=>a==='AT').length>=2 || (atAll>=3 && atAll/Math.max(1,all.length)>=0.35)
+    heAttacks: last.filter(a=>a==='AT').length>=2 || (atAll>=3 && atAll/Math.max(1,all.length)>=0.35),
+    heParries: last.filter(a=>a==='PR').length>=3
   };
   const valid=validActs(1);
   // personalità di base: archetipo, oppure profilo del fantasma
@@ -35,6 +36,13 @@ export function aiChoose(){
     const last5=last.slice(-5);
     const spam={AT:'PR',FA:'CT',PR:'FA',CT:'AT',PF:'FA',SB:'SF'};
     for(const a in spam){ if(last5.filter(x=>x===a).length>=3 && w[spam[a]]!=null) w[spam[a]]+=4*adapt; }
+  }
+  // risposte di scuola alle abitudini evidenti (regole tattiche; il fantasma resta fedele al profilo)
+  if(!b.arch.ghost){
+    // contro chi attacca sempre: parata; il ferro si fa anticipare, e a misura stretta arretrare non basta
+    if(ctx.heAttacks&&ctx.dist<=2){ w.PR=(w.PR||0)+2; w.PF=(w.PF||0)*0.5; if(ctx.dist<=1) w.SB=(w.SB||0)*0.5; }
+    // contro chi para sempre: finta o legamento, non l'attacco diretto
+    if(ctx.heParries){ if(ctx.dist<=2){ w.FA=(w.FA||0)+3; w.PF=(w.PF||0)+1.5; } w.AT=(w.AT||0)*0.5; }
   }
   // esposto? punisci (regola tattica, non adattamento)
   if(b.exposed[0]){ w.AT=(w.AT||0)+4; w.PR=(w.PR||0)+2; }

@@ -26,8 +26,9 @@ export const WEAPONS = {
    'V?a:b' = se la remise del lato che la gioca è VALIDA usa a, altrimenti b
    ------------------------------------------------------------------
    CASI DI TEST della convenzione (verificati a mano, vedi resolveTurn):
-   1) FIORETTO — AT(sx) vs PF(dx) → 'D:R': entrambi toccano ma la presa di
-      ferro dà priorità a destra ⇒ punto a DESTRA, verdetto lo spiega.
+   1) FIORETTO — AT(sx) vs PF(dx) → 'D:L': attacco sulla preparazione. La presa
+      di ferro è una preparazione: chi attacca nel suo tempo (cavando la lama)
+      ha la priorità ⇒ punto a SINISTRA. In spada è una doppia.
    2) FIORETTO — FA(sx) vs PR(dx), finta riuscita → la parata va a vuoto,
       stoccata sola di sinistra ⇒ punto a SINISTRA ("finta a sinistra,
       parata a vuoto a destra").
@@ -37,16 +38,16 @@ export const WEAPONS = {
    ------------------------------------------------------------------ */
 export const MATRIX = {
  'AT|AT':'D:I',  'AT|FA':'L',        'AT|PR':'C:parata_R','AT|CT':'C:ct_R',
- 'AT|PF':'D:R',  'AT|RM':'V?D:L:L',  'AT|SF':'L',         'AT|SB':'MISS',
+ 'AT|PF':'D:L',  'AT|RM':'V?D:L:L',  'AT|SF':'L',         'AT|SB':'MISS',
  'AT|BR':'L',    'AT|HS':'L',
- 'FA|FA':'N',    'FA|PR':'C:finta_L','FA|CT':'R',         'FA|PF':'C:ferro_R',
+ 'FA|FA':'D:I',    'FA|PR':'C:finta_L','FA|CT':'R',         'FA|PF':'C:ferro_R',
  'FA|RM':'V?D:L:L','FA|SF':'L',      'FA|SB':'MISS',      'FA|BR':'L', 'FA|HS':'L',
- 'PR|PR':'N',    'PR|CT':'N',        'PR|PF':'R',         'PR|RM':'V?D:L:L',
+ 'PR|PR':'N',    'PR|CT':'N',        'PR|PF':'C:ferro_R',         'PR|RM':'V?D:L:L',
  'PR|SF':'N',    'PR|SB':'N',        'PR|BR':'N',         'PR|HS':'N',
  'CT|CT':'N',    'CT|PF':'R',        'CT|RM':'V?R:N',     'CT|SF':'N',
  'CT|SB':'N',    'CT|BR':'N',        'CT|HS':'N',
- 'PF|PF':'N',    'PF|RM':'L',        'PF|SF':'N',         'PF|SB':'N',
- 'PF|BR':'N',    'PF|HS':'L',
+ 'PF|PF':'N',    'PF|RM':'L',        'PF|SF':'L',         'PF|SB':'MISS',
+ 'PF|BR':'L',    'PF|HS':'L',
  'RM|RM':'V2',   'RM|SF':'V?L:N',    'RM|SB':'V?MISS:N',  'RM|BR':'V?L:N','RM|HS':'V?L:N',
  'SF|SF':'N',    'SF|SB':'N',        'SF|BR':'N',         'SF|HS':'N',
  'SB|SB':'N',    'SB|BR':'N',        'SB|HS':'N',

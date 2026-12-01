@@ -218,7 +218,11 @@ try{
   localStorage.clear();
 
   // Casi di test della convenzione documentati nella MATRIX
-  ok('AT|PF → D:R (presa di ferro ha priorità)', cellFor('AT','PF').code==='D:R' && !cellFor('AT','PF').flip);
+  ok('AT|PF → D:L (attacco sulla preparazione: priorità a chi attacca)', cellFor('AT','PF').code==='D:L' && !cellFor('AT','PF').flip);
+  ok('PR|PF → cella contesa (chi aspetta in parata può cedere al legamento)', cellFor('PR','PF').code==='C:ferro_R');
+  ok('CT|PF → R (l\'arresto non passa sull\'attacco di ferro)', cellFor('CT','PF').code==='R');
+  ok('PF è un\'offesa: tocca chi avanza o respira, va a vuoto su chi arretra', cellFor('PF','SF').code==='L'&&cellFor('PF','BR').code==='L'&&cellFor('PF','SB').code==='MISS');
+  ok('FA|FA → D:I (attacchi composti simultanei: in spada doppia)', cellFor('FA','FA').code==='D:I');
   ok('FA|PR → cella contesa finta_L', cellFor('FA','PR').code==='C:finta_L');
   ok('AT|AT → D:I (doppia, iniziativa)', cellFor('AT','AT').code==='D:I');
   // specchiatura

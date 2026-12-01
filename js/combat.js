@@ -131,12 +131,14 @@ export function resolveTurn(aL,aR){
   /* 1 — movimento: i passi si applicano sempre */
   if(aL==='SF') ev.moves[0]=+1; if(aL==='SB') ev.moves[0]=-1;
   if(aR==='SF') ev.moves[1]=-1; if(aR==='SB') ev.moves[1]=+1; // destra avanza verso sinistra
-  // iniziativa dal passo avanti
-  if(aL==='SF'&&aR!=='SF') ev.prio=0;
-  if(aR==='SF'&&aL!=='SF') ev.prio=1;
-  if(aL==='SF'&&aR==='SF') ev.prio = statOf(0,'vel')>statOf(1,'vel')?0:statOf(1,'vel')>statOf(0,'vel')?1:(winsAdvanceTie()?0:ev.prio);
-  if(aL==='PF') ev.prio=0; if(aR==='PF') ev.prio=1; // il ferro dà priorità
-  if(aL==='PF'&&aR==='PF') ev.prio=b.prio;
+  // iniziativa dal passo avanti: vale per il tempo SUCCESSIVO (attacco in marcia),
+  // poi scade. Nella scherma vera la priorità non si «accumula» stando fermi.
+  let gained=null;
+  if(aL==='SF'&&aR!=='SF') gained=0;
+  if(aR==='SF'&&aL!=='SF') gained=1;
+  if(aL==='SF'&&aR==='SF') gained = statOf(0,'vel')>statOf(1,'vel')?0:statOf(1,'vel')>statOf(0,'vel')?1:(winsAdvanceTie()?0:null);
+  // la presa di ferro dà priorità nel suo tempo (le celle D:L/D:R la codificano già)
+  if(aL==='PF'&&aR!=='PF') ev.prio=0; if(aR==='PF'&&aL!=='PF') ev.prio=1;
 
   /* 2 — caso speciale: punizione dell'ESPOSTO (affondo fallito al tempo prima) */
   let code=null, special=null;
@@ -189,6 +191,14 @@ export function resolveTurn(aL,aR){
   let tag='';
   if(code&&code.startsWith('C:')){ code=contested(code); if(code.endsWith('*')){tag='parata';code=code[0];} if(code.endsWith('~')){tag='finta';code=code[0];} }
 
+  /* 4b — attacco contro passo indietro a misura stretta: l'affondo copre il passo
+     (la «rottura di misura» funziona solo da misura d'allungo in su) */
+  if(!special&&!b.lesson&&d0<=1){
+    const reach=s=>rnd()<P.reachStretta+statOf(s,'vel')*P.reachVel;
+    if(code==='MISS'&&['AT','FA','PF'].includes(aL)&&aR==='SB'&&reach(0)) code='L';
+    else if(code==='MISS_R'&&['AT','FA','PF'].includes(aR)&&aL==='SB'&&reach(1)) code='R';
+  }
+
   /* 5 — frecciata / marcia da misura 3 */
   if((code==='L'||code==='D:I')&&['AT'].includes(aL)&&d0===3&&!special){
     if(b.weapon==='sciabola'){
@@ -240,7 +250,13 @@ export function resolveTurn(aL,aR){
       let pr;
       if(code==='D:L')pr=0; else if(code==='D:R')pr=1;
       else { pr=ev.prio; if(pr===null) pr = furiaPrio()?0:statOf(0,'vel')>statOf(1,'vel')?0:statOf(1,'vel')>statOf(0,'vel')?1:null; }
-      if(!b.conv){ // SPADA: niente convenzione
+      // SPADA, attacco sulla presa di ferro: chi cava la lama nel tempo della
+      // preparazione arriva prima (colpo singolo); altrimenti è una doppia
+      const prepAtt = (code==='D:L'&&aR==='PF'&&aL!=='RM') ? 0 : (code==='D:R'&&aL==='PF'&&aR!=='RM') ? 1 : null;
+      if(!b.conv&&prepAtt!==null&&rnd()<P.cavazioneSpada+statOf(prepAtt,'vel')*P.cavVel){
+        ev.touch[prepAtt]=true; ev.prioAward=prepAtt;
+        ev.txt=t('cmb.cavazione',{base:baseTxt,who:NAME(prepAtt)});
+      } else if(!b.conv){ // SPADA: niente convenzione
         ev.touch[0]=ev.touch[1]=true;
         if(b.score[0]===b.touches-1&&b.score[1]===b.touches-1){
           ev.annul=true; ev.touch=[false,false];
@@ -250,7 +266,10 @@ export function resolveTurn(aL,aR){
         ev.txt=t('cmb.simul',{base:baseTxt});
       } else {
         ev.touch[pr]=true; ev.prioAward=pr;
-        const why = code==='D:R'&&pr===1||code==='D:L'&&pr===0 ? t('cmb.whyFerro') : t('cmb.whyInit');
+        const why = code==='D:I' ? t('cmb.whyInit')
+          : (aL==='RM'||aR==='RM') ? t('cmb.whyRemise')   // l'azione d'offesa ha priorità sulla rimessa
+          : (aL==='PF'||aR==='PF') ? t('cmb.whyPrep')     // attacco sulla preparazione (presa di ferro)
+          : t('cmb.whyInit');
         ev.txt=t('cmb.doublePrio',{base:baseTxt,why,who:NAME(pr)});
       }
       break; }
@@ -307,7 +326,7 @@ export function resolveTurn(aL,aR){
     b.prio=null;
     if(scored){ b.pos=b.startPos.slice(); b.missed=[false,false]; b.exposed=[false,false]; }
   } else {
-    b.prio = ev.prio!==undefined?ev.prio:b.prio;
+    b.prio = gained;   // solo l'iniziativa presa in questo tempo passa al successivo
   }
   b.lamps=[ev.touch[0]?'hit':ev.off[0]?'off':null, ev.touch[1]?'hit':ev.off[1]?'off':null];
   if(b.log) b.log.push({aL,aR,tL:ev.touch[0],tR:ev.touch[1]});

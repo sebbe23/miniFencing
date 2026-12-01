@@ -20,7 +20,9 @@ export const BALANCE = {
     ferroVsFinta: 0.40, ferroRif: 0.04,       // PF cattura la finta
     flecheBase: 0.62, flecheVel: 0.05,        // sciabola da misura 3
     fugaEsposto: 0.45, fugaRif: 0.04,         // SB scampa alla punizione da esposto
-    parataEsposto: 0.50                        // PR para la stoccata sull'esposto
+    parataEsposto: 0.50,                       // PR para la stoccata sull'esposto
+    reachStretta: 0.45, reachVel: 0.03,        // a misura stretta l'affondo raggiunge chi arretra
+    cavazioneSpada: 0.55, cavVel: 0.03         // spada: l'attacco cava la presa di ferro e arriva prima
   },
   AI_NOISE_BASE: 0.15, AI_NOISE_STEP: 0.05, AI_NOISE_MIN: 0.04,
   // --- modello dell'avversario (F3): tutte le manopole qui ---
