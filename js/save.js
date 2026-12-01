@@ -6,14 +6,14 @@ import { G, emptyArchive } from './state.js';
 
 const PREFIX='minifencing.save.';
 const LEGACY_PREFIX='toccata.save.';   // pre-rebrand: migrata al primo accesso (copia-verifica), poi rimossa
-const VERSION=6;   // v6: season · v5: endless+daily · v4: aimem+profile · v3: counters+seedLog · v2: pts/perks/lessons/trainPassed (da v1)
+const VERSION=7;   // v7: nuovo albero della Scuola (vecchi perk rimborsati) · v6: season · v5: endless+daily · v4: aimem+profile · v3: counters+seedLog · v2: pts/perks/lessons/trainPassed (da v1)
 const SLOT_WEAPONS=['fioretto','spada','sciabola'];
 
 export function saveGame(){
   if(!G.weapon) return;
   const s={
     version:VERSION, name:G.name, weapon:G.weapon,
-    stats:G.stats, pts:G.pts, perks:G.perks, lessons:G.lessons,
+    stats:G.stats, pts:G.pts, perks:G.perks, stili:G.stili, refundNote:G.refundNote, lessons:G.lessons,
     trainPassed:G.trainPassed, trainBest:G.trainBest,
     wins:G.wins, losses:G.losses, titles:G.titles, tier:G.tier,
     circuit:G.circuit, tourn:G.tourn, rival:G.rival, elite:G.elite,
@@ -33,6 +33,15 @@ export function loadGame(weapon){
   G.stats=s.stats;
   G.pts = s.pts!=null ? s.pts : (s.pendingPts||0);          // v1: i punti in sospeso diventano portafoglio
   G.perks = s.perks||{};
+  G.stili = Array.isArray(s.stili)?s.stili.filter(id=>G.perks[id]):[];
+  G.refundNote = s.refundNote||0;
+  if((s.version||1)<7){
+    // v7: il vecchio albero 3×3 sparisce. I perk comprati tornano ◆ (2/3/4 per livello del ramo)
+    const OLD={A1:2,A2:3,A3:4,D1:2,D2:3,D3:4,M1:2,M2:3,M3:4};
+    let n=0; for(const id of Object.keys(G.perks)) n+=OLD[id]||0;
+    G.perks={}; G.stili=[];
+    if(n>0){ G.pts+=n; G.refundNote=n; }
+  }
   G.lessons = s.lessons || (s.lessonDone ? {cap1:true} : {});
   G.trainPassed=!!s.trainPassed; G.trainBest=s.trainBest||0;
   G.wins=s.wins; G.losses=s.losses; G.titles=s.titles; G.tier=s.tier;

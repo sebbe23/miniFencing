@@ -32,7 +32,7 @@ try{
   ok('i18n: parametri sostituiti', i18n.t('brk.touches',{n:10})==='10 stoccate');
   ok('i18n: chiave ignota → chiave grezza', i18n.t('x.y.z')==='x.y.z');
   i18n.setLocale('en');
-  ok('i18n: switch EN vivo su getter dati', i18n.t('act.AT')==='attack' && ARCH.agg.nome==='The Aggressor' && perks.PERKS.A1.nome==='Living Point');
+  ok('i18n: switch EN vivo su getter dati', i18n.t('act.AT')==='attack' && ARCH.agg.nome==='The Aggressor' && perks.PERKS.A3.nome==='Living Point');
   i18n.setLocale('it');
   ok('i18n: ritorno a IT', ARCH.agg.nome==="L'Aggressivo" && perks.THRESHOLDS.vel[0].nome==='Scatto');
 
@@ -146,7 +146,10 @@ try{
   const statSink=4*(5*EC.STAT_BASE+EC.STAT_9+EC.STAT_10);
   const perkSink=Object.values(perks.PERKS).reduce((s,p)=>s+p.costo,0);
   const careerFaucet=22*BALANCE.LEVELUP_PTS+8+1+7;   // incontri di una carriera + lezioni + riflessi + sparring
-  ok('economia ◆: la carriera copre i pozzi (80–120%)', careerFaucet>=0.8*(statSink+perkSink)&&careerFaucet<=1.2*(statSink+perkSink));
+  // albero 0.0.4 a costi alti (scelta di design): la carriera copre le stat e un pezzo d'albero,
+  // il resto si completa con stagioni élite, pedana infinita e sfide
+  ok('economia ◆: albero 100◆, la carriera copre stat + 15% d\'albero ma non tutto', perkSink===100
+     && careerFaucet>=statSink+0.15*perkSink && careerFaucet<statSink+perkSink);
   const shopTotal=shop.SHOP_STOCK.reduce((s,i)=>s+EC.SHOP[i.band],0);
   ok('economia ✦: catalogo dimensionato su settimane di gioco (500–1200 ✦)', shopTotal>=500&&shopTotal<=1200);
   localStorage.clear();
@@ -286,30 +289,59 @@ try{
   const w=ARCH.agg.base({dist:1,myPress:0});
   ok('pesi agg a misura: AT dominante', w.AT===7);
 
-  // --- perk e soglie ---
+  // --- albero della Scuola e soglie ---
   const { resetCareer } = await import('../js/state.js');
   resetCareer('fioretto','PerkTest');
-  G.pts=10;
-  ok('canBuy A1 sì, A3 no (manca A2)', perks.canBuy('A1')===true && perks.canBuy('A3')===false);
-  ok('bonus finta 0 senza perk', perks.bonus('finta')===0);
-  ok('buyPerk A1 scala il costo', perks.buyPerk('A1')===true && G.pts===8 && perks.hasPerk('A1'));
-  ok('doppio acquisto rifiutato', perks.buyPerk('A1')===false && G.pts===8);
-  ok('bonus finta +8% con A1', Math.abs(perks.bonus('finta')-0.08)<1e-9);
+  G.pts=20;
+  ok('albero: 41 nodi, 4 rami, archi coerenti', perks.NODE_IDS.length===41 && perks.NODES_TOTAL===40
+     && perks.EDGES.every(([x,y])=>perks.ADJ[x].has(y)&&perks.ADJ[y].has(x)));
+  ok('albero: dal centro si comprano solo gli ingressi', ['A0','G0','D0','M0'].every(perks.canBuy)
+     && !perks.canBuy('A1') && !perks.canBuy('AS1') && !perks.canBuy('P1'));
+  ok('bonus finta 0 senza nodi', perks.bonus('finta')===0);
+  ok('buyPerk A0 scala 1◆', perks.buyPerk('A0')===true && G.pts===19 && perks.hasPerk('A0'));
+  ok('doppio acquisto rifiutato', perks.buyPerk('A0')===false && G.pts===19);
+  ok('rete: dopo l\'ingresso si aprono le due vie e la soglia', perks.canBuy('A1') && perks.canBuy('A3') && !perks.canBuy('A2') && !perks.canBuy('A5'));
+  perks.buyPerk('A3');
+  ok('Punta viva: finta +8%', Math.abs(perks.bonus('finta')-0.08)<1e-9);
   G.stats.tec=8;
-  ok('soglia TEC 8: finta +13% totale', Math.abs(perks.bonus('finta')-0.13)<1e-9);
-  ok('soglia TEC 5: fuori bersaglio dimezzato', perks.offTargetMul(0)===0.5 && perks.offTargetMul(1)===1);
-  perks.buyPerk('A2'); // 8-3=5 (costo crescente col livello del ramo: 2/3/4)
-  ok('catena di ramo: A3 ora acquistabile, costo crescente', perks.canBuy('A3')===true && G.pts===5 && perks.PERKS.A3.costo===4);
-  ok('pressione inflitta ×1.25 con A2', perks.pressDealtMul(0)===1.25 && perks.pressDealtMul(1)===1);
-  G.perks.M1=true; G.perks.M2=true;
-  ok('M1/M2: respiro -46 e 3 usi (solo giocatore)', perks.breatheAmount(0)===-46 && perks.breatheAmount(1)===BALANCE.PRESSURE.breathe
+  ok('soglia: la stat da sola non basta più', perks.thrOn('tec',8)===false && Math.abs(perks.bonus('finta')-0.08)<1e-9 && perks.canBuy('A5'));
+  perks.buyPerk('A5'); perks.buyPerk('A8');
+  ok('soglie TEC 5/8 imparate nell\'albero: finta +13%, fuori bersaglio dimezzato', Math.abs(perks.bonus('finta')-0.13)<1e-9
+     && perks.offTargetMul(0)===0.5 && perks.offTargetMul(1)===1);
+  G.stats.tec=6;
+  ok('soglia spenta se la stat scende sotto il livello', perks.thrOn('tec',8)===false && perks.thrOn('tec',5)===true);
+  G.stats.tec=8;
+  perks.buyPerk('A1');
+  ok('pressione inflitta ×1.25 con Pressing', perks.pressDealtMul(0)===1.25 && perks.pressDealtMul(1)===1);
+  perks.buyPerk('A2'); G.pts=20;
+  ok('ponte raggiungibile da un lato solo', perks.canBuy('P1') && perks.canBuy('P4')===false);
+  ok('Stile in fondo alla via', perks.canBuy('AS1') && perks.buyPerk('AS1') && perks.stileOn('AS1') && perks.furiaPrio()
+     && Math.abs(perks.pressTakenMul(0)-1.2)<1e-9);
+  perks.buyPerk('A4');
+  ok('un solo slot Stile prima di completare un ramo', perks.stileSlots()===1 && G.stili.length===1);
+  perks.buyPerk('AS2');
+  ok('ramo completo → secondo slot, il nuovo Stile entra subito', perks.ramoDone('atk') && perks.stileSlots()===2
+     && perks.stileOn('AS1') && perks.stileOn('AS2'));
+  perks.toggleStile('AS1');
+  ok('cambio Stile gratis: tolta Furia, resta Cavatore (parate −10%)', !perks.stileOn('AS1') && perks.stileOn('AS2') && perks.furiaPrio()===false
+     && Math.abs(perks.bonus('parata')+0.10)<1e-9);
+  delete G.perks.A8; G.stili=['AS1'];
+  perks.toggleStile('AS2');
+  ok('con un solo slot il nuovo Stile sostituisce il vecchio', perks.stileSlots()===1 && G.stili.length===1 && perks.stileOn('AS2') && !perks.stileOn('AS1'));
+  G.perks.A8=true; G.stili=['AS1','AS2'];
+  ok('grado: 9 nodi = Schermidore', perks.nodesOwned()===9 && perks.gradoOf().id==='schermidore');
+  G.pts=10; perks.buyPerk('M0'); perks.buyPerk('M1');
+  ok('Respiro profondo / Terzo respiro (solo giocatore)', perks.breatheAmount(0)===-46 && perks.breatheAmount(1)===BALANCE.PRESSURE.breathe
      && perks.breatheCount(0)===3 && perks.breatheCount(1)===2);
-  G.stats.con=8;
-  ok('soglia CON 8: soglia pressione a 80', perks.sogliaOf(0)===80 && perks.sogliaOf(1)===BALANCE.PRESSURE.soglia);
+  G.stats.con=8; G.pts=10; perks.buyPerk('M5');
+  ok('soglia CON 8 non ancora imparata: soglia pressione 70', perks.sogliaOf(0)===BALANCE.PRESSURE.soglia);
+  perks.buyPerk('M8');
+  ok('soglia CON 8 «Ghiaccio»: affanno a 80', perks.sogliaOf(0)===80 && perks.sogliaOf(1)===BALANCE.PRESSURE.soglia);
   const { buyStat }=perks;
   G.pts=1; G.stats.vel=4;
   const bs=buyStat('vel');
-  ok('buyStat varca la soglia VEL 5 «Scatto»', bs.ok===true && bs.cross && bs.cross.nome==='Scatto' && G.pts===0 && perks.winsAdvanceTie());
+  ok('buyStat varca la soglia VEL 5 «Scatto» (da imparare nell\'albero)', bs.ok===true && bs.cross && bs.cross.nome==='Scatto' && bs.cross.id==='G5'
+     && G.pts===0 && perks.winsAdvanceTie()===false);
   ok('buyStat senza punti rifiutato', buyStat('vel').ok===false);
 
   // --- save/load e migrazione v1→v2 ---
@@ -338,8 +370,13 @@ try{
   ok('migrazione v1: caricabile (da chiave legacy)', save.loadGame('spada')===true);
   ok('rebrand: save migrato sulla chiave nuova, legacy rimossa (copia-verifica)', localStorage.getItem('minifencing.save.spada')!==null && localStorage.getItem('toccata.save.spada')===null);
   save.saveGame();
-  ok('rebrand: saveGame scrive la chiave nuova in v6', JSON.parse(localStorage.getItem('minifencing.save.spada')).version===6);
+  ok('rebrand: saveGame scrive la chiave nuova in v7', JSON.parse(localStorage.getItem('minifencing.save.spada')).version===7);
   ok('migrazione v1: pendingPts→pts, lessonDone→cap1', G.pts===2 && G.lessons.cap1===true && G.perks && Object.keys(G.perks).length===0);
+  // v6 → v7: il vecchio albero 3×3 viene rimborsato
+  localStorage.setItem('minifencing.save.spada',JSON.stringify(Object.assign({},v1,{version:6,pts:1,perks:{A1:true,A2:true,D1:true}})));
+  save.loadGame('spada');
+  ok('migrazione v7: vecchi perk rimborsati (2+3+2 ◆), albero vuoto, avviso', G.pts===8 && Object.keys(G.perks).length===0 && G.refundNote===7);
+  localStorage.setItem('minifencing.save.spada',JSON.stringify(v1)); save.loadGame('spada');
   ok('migrazione v1: archivio esteso al Campione', !!G.archive.cam && G.archive.agg.obs===9);
   ok('backfill defeated da save pre-sparring (obs≥soglia)', G.defeated.agg===true && Object.keys(G.sparRewarded).length===0 && G.palmares.length===0);
   ok('migrazione v3: counters backfilled da wins/losses/titles', G.counters['bout.won']===7 && G.counters['bout.lost']===2 && G.counters['tourn.won']===1);
@@ -483,23 +520,25 @@ try{
   resetCareer('fioretto','Scolaro');
   G.pts=4;
   school.openSchool(null);
-  ok('scuola aperta: saldo e albero 3×3', G.screen==='scrSchool' && document.getElementById('schPts').textContent==='4'
-     && document.querySelectorAll('#schTree .tnode').length===9 && document.getElementById('schTree').children.length===3);
-  ok('albero: un solo nodo acquistabile per ramo', [...document.getElementById('schTree').children]
-     .every(c=>c.querySelectorAll('.tnode.buyable').length===1 && c.querySelectorAll('.tnode.locked').length===2));
-  const pv=school.previewPerk('A1');
-  ok('previewPerk A1: finta prima→dopo +8pp, stato intatto', pv.length>=1
-     && parseInt(pv[0].after)-parseInt(pv[0].before)===8 && !('A1' in G.perks));
+  ok('scuola aperta: saldo e albero a rete', G.screen==='scrSchool' && document.getElementById('schPts').textContent==='4'
+     && document.querySelectorAll('#schTree .tnode').length===41 && document.querySelector('#schTree svg')!==null);
+  ok('albero: acquistabili solo i 4 ingressi', document.querySelectorAll('#schTree .tnode.buyable').length===4
+     && document.querySelectorAll('#schTree .tnode.owned').length===1);
+  const pv=school.previewPerk('D1');
+  ok('previewPerk D1: parata prima→dopo +8pp, stato intatto', pv.length>=1
+     && parseInt(pv[0].after)-parseInt(pv[0].before)===8 && !('D1' in G.perks));
   ok('stat: indicata la prossima soglia', document.querySelector('#schStats .statrow .small').textContent.includes('prossima soglia'));
-  document.querySelector('#schTree .tnode.buyable').onclick();
-  ok('tocco sul nodo → pannello dettaglio con righe effetto', !document.getElementById('schDetail').hidden
-     && document.querySelectorAll('#schDetail .effline').length>=1);
+  document.querySelector('#schTree .tnode[data-id="D0"]').onclick();
+  ok('tocco sul nodo → pannello dettaglio con pulsante', !document.getElementById('schDetail').hidden
+     && document.querySelector('#schDetail button.primary')!==null);
   const plusBtn=document.querySelector('#schStats .statrow button');
   plusBtn.onclick();
   ok('spesa +1 stat dalla scuola', G.stats.vel===4 && G.pts===3 && document.getElementById('schPts').textContent==='3');
   document.querySelector('#schDetail button.primary').onclick();
-  ok('acquisto perk dal pannello dettaglio', perks.hasPerk('A1') && G.pts===1
-     && document.querySelector('#schTree .tnode.owned')!==null && document.querySelector('#schTree .tlink.on')!==null);
+  ok('acquisto dal pannello: nodo preso, vie aperte', perks.hasPerk('D0') && G.pts===2
+     && document.querySelectorAll('#schTree .tnode.owned').length===2 && document.querySelector('#schTree .tnode[data-id="D1"]').classList.contains('buyable'));
+  document.querySelector('#schTree .tnode[data-id="D1"]').onclick();
+  ok('pannello: righe effetto prima→dopo', document.querySelectorAll('#schDetail .effline').length>=1);
   document.getElementById('btnSchDone').onclick();
   ok('uscita dalla scuola → hub', G.screen==='scrHub');
   localStorage.clear();

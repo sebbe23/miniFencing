@@ -6,7 +6,7 @@ import { ACTS, ACT_INFO, WEAPONS } from './data.js';
 import { ARCH } from './archetypes.js';
 import { G, archUnlocked } from './state.js';
 import { CIRCUITS, currentCircuit, roundName, newBracket, careerNodes } from './career.js';
-import { PERKS, sogliaOf } from './perks.js';
+import { PERKS, sogliaOf, gradoOf, nodesOwned, NODES_TOTAL } from './perks.js';
 import { openSchool } from './school.js';
 import { drawBust, fnt } from './sprites.js';
 import { drawHub, drawPodium, lowres, stage, drawScreen, setSceneData } from './scenes.js';
@@ -411,8 +411,8 @@ export function openStats(){
     let pips=''; for(let i=0;i<Math.min(12,G.stats[k]);i++)pips+='<span class="pip on"></span>';
     html+='<div class="statrow"><span class="sname">'+STAT_NAMES[k]+'</span><span class="sval">'+G.stats[k]+'</span><span class="pips">'+pips+'</span></div>';
   }
-  const perkList=Object.keys(G.perks).map(id=>PERKS[id]?PERKS[id].nome:null).filter(Boolean);
-  html+='<div class="small" style="margin-top:8px">'+t('prof.perks',{list:perkList.length?perkList.join(' · '):null})+'</div>';
+  const nOwn=nodesOwned(), stili=(G.stili||[]).filter(id=>G.perks[id]&&PERKS[id]).map(id=>'◆ '+PERKS[id].nome);
+  html+='<div class="small" style="margin-top:8px">'+t('prof.perks',{list:nOwn?gradoOf(nOwn).nome+' · '+nOwn+'/'+NODES_TOTAL+(stili.length?' · '+stili.join(' · '):''):null})+'</div>';
   html+='<div class="small" style="margin-top:4px">'+t('prof.target',{weapon:WEAPONS[G.weapon].label,desc:WEAPONS[G.weapon].desc})+
     t(WEAPONS[G.weapon].conv?'prof.conv':'prof.noConv')+
     '</div><div class="small">'+t('prof.record',{w:G.wins,l:G.losses,t:G.titles,pts:G.pts})+'</div>';

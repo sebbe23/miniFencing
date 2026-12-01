@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.0.4 (2026-12-01)
+## 0.0.5 (2026-12-01)
 
 - Nuova interfaccia a tutto schermo, pensata per i telefoni di oggi: in ogni schermata la scena in pixel art arriva fino al bordo in alto e si allarga con lo schermo (pixel ×2 sui telefoni, ×3 sui tablet), i comandi stanno in basso sotto il pollice e l'azione principale resta sempre nello stesso punto.
 - Tema scuro «Notturna»: pannelli blu notte, oro del tabellone, azzurro del bordo pedana; pulsanti lucidi come quelli dell'assalto in tutto il gioco; nuovo carattere pixel per titoli e pulsanti (Silkscreen).
@@ -8,6 +8,15 @@
 - Assalto: la pedana è più alta, sopra c'è il tetto del palazzetto con i fari, i tasti delle azioni sono grandi e riempiono il pannello.
 - Logo disegnato in pixel nel titolo, nuova icona dell'app (lampade del tabellone e lame incrociate) e schermata d'avvio.
 - Icone pixel al posto delle emoji in menu, liste e trofei; i menu della sala d'armi salgono dal basso come un foglio.
+
+## 0.0.4 (2026-12-01)
+
+- Nuovo albero della Scuola a rete: 41 nodi in 4 rami (Attacco, Gambe e misura, Difesa, Mente), ognuno diviso in due vie, con 4 ponti fra rami vicini. Si impara un nodo se tocca uno già preso.
+- Abilità passive legate alla situazione del match: primo attacco, serie di stoccate, misura, linea di fondo, priorità, match point, ripetizioni dell'avversario.
+- 8 Stili in fondo alle vie: cambiano una regola e hanno un prezzo. In pedana se ne porta uno; completando un ramo si apre il secondo slot. Cambiarli è gratis.
+- Le soglie delle statistiche (5 e 8) sono ora nodi dell'albero nel ramo della loro statistica: servono la statistica al livello e i ◆ del nodo.
+- Gradi da Allievo a Gran Maestro. L'albero intero vale 100 ◆.
+- Salvataggi esistenti: i perk del vecchio albero sono cancellati e i ◆ spesi restituiti.
 
 ## 0.0.3 (2026-12-01)
 
