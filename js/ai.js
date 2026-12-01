@@ -51,6 +51,12 @@ export function aiChoose(){
   else if(ctx.dist===3){ for(const k of ['PR','CT','PF','RM']) w[k]=(w[k]||0)*0.35; }
   if(ctx.heAttacks&&ctx.dist<=2) w.SF=(w.SF||0)*0.3; // non camminare addosso a chi attacca sempre
   if(ctx.heAttacks&&ctx.dist===3){ w.SF=(w.SF||0)*0.25; w.SB=(w.SB||0)+2.5; w.PR=(w.PR||0)+1.5; }
+  // SPADA a misura di marcia: il passo avanti non dà priorità ed è il bersaglio dell'attacco in marcia.
+  // Pazienza: aspettare in parata o in arresto (più forte nei lettori: Veterano, Campione)
+  if(b.weapon==='spada'&&ctx.dist===3&&!b.arch.ghost){
+    const k=Math.min(2,b.arch.adaptMul||1);
+    w.SF=(w.SF||0)*(1-0.3*k); w.PR=(w.PR||0)+0.6*k; w.CT=(w.CT||0)+0.6*k;
+  }
   // set effettivo: rispetta la modulazione (niente resurrezione di azioni azzerate)
   const eff=[...valid].filter(a=>(w[a]||0)>0);
   const pool2=eff.length?eff:[...valid];

@@ -3,6 +3,11 @@
    ============================================================ */
 export const BALANCE = {
   TOUCHES: 5,
+  /* cronometro dell'assalto (tempo di scherma, non tempo reale: ogni tempo ne consuma
+     una quota fissa, così l'assalto resta funzione pura di stato+azioni+seed).
+     5 stoccate = 3:00 come da regolamento; a scadenza vince chi è avanti,
+     in parità minuto supplementare con priorità sorteggiata */
+  CLOCK: { perTouch: 36, min: 60, perTempo: 5, stepTempo: 3, overtime: 60 },  // s per tempo: con azione di lama / solo passi
   PISTE: 14,                 // posizioni 0..13
   START_POS: [4, 9],         // linee di "a-voi"
   TIMER: { fioretto: 8, spada: 10, sciabola: 6 },   // secondi per scelta

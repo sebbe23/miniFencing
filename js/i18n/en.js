@@ -134,6 +134,10 @@ export const EN={
   'cmb.doubleAnnul':p=>p.base+': double hit at '+p.n+' all — annulled, the tempo is replayed.',
   'cmb.doubleBoth':p=>p.base+': double hit, a point for both.',
   'cmb.cavazione':p=>p.base+': disengage in the tempo of the preparation, single light — touch to '+p.who+'.',
+  'cmb.timeUp':p=>'Time is up: '+p.who+' wins, ahead on the score.',
+  'cmb.overtime':p=>'Time is up on a tie: one extra minute, priority drawn by lot to '+p.who+'. First touch wins.',
+  'cmb.overtimeEnd':p=>'End of the extra minute: '+p.who+' wins on priority.',
+  'bout.prioLot':'PRIORITY (by lot)',
   'cmb.simul':p=>p.base+': simultaneous action, no touch.',
   'cmb.doublePrio':p=>p.base+': both land, but '+p.why+' — point to '+p.who+'.',
   'cmb.whyPrep':'the attack on the preparation has priority',
@@ -144,7 +148,8 @@ export const EN={
   'cmb.breather':p=>p.base+': a moment to breathe.',
   'cmb.nothing':p=>p.base+': no touch.',
   'cmb.offFioretto':p=>'OFF-TARGET hit by '+p.who+': halt, the tempo is annulled.',
-  'cmb.offSciabola':p=>'Hit below the belt by '+p.who+': not valid.',
+  'cmb.offSciabola':p=>'Hit below the belt by '+p.who+': no light, fencing goes on.',
+  'cmb.offSciabolaOther':p=>'Hit below the belt by '+p.who+': no light. '+p.other+'’s hit counts: touch for '+p.other+'.',
   'cmb.penalty':p=>p.who+' steps off the end of the piste: penalty touch for '+p.other+'.',
 
   /* --- actions & weapons --- */

@@ -135,6 +135,10 @@ export const IT={
   'cmb.doubleAnnul':p=>p.base+': colpo doppio sul '+p.n+' pari — si annulla, si rigioca il tempo.',
   'cmb.doubleBoth':p=>p.base+': colpo doppio, punto a entrambi.',
   'cmb.cavazione':p=>p.base+': cavazione nel tempo della preparazione, colpo singolo — stoccata a '+p.who+'.',
+  'cmb.timeUp':p=>'Tempo scaduto: vince '+p.who+', in vantaggio.',
+  'cmb.overtime':p=>'Tempo scaduto in parità: minuto supplementare, priorità sorteggiata a '+p.who+'. La prima stoccata vince.',
+  'cmb.overtimeEnd':p=>'Fine del minuto supplementare: vince '+p.who+', che aveva la priorità.',
+  'bout.prioLot':'PRIORITÀ (sorteggio)',
   'cmb.simul':p=>p.base+': azione simultanea, niente stoccata.',
   'cmb.doublePrio':p=>p.base+': toccano entrambi, ma '+p.why+' — punto a '+p.who+'.',
   'cmb.whyPrep':'l’attacco sulla preparazione ha la priorità',
@@ -145,7 +149,8 @@ export const IT={
   'cmb.breather':p=>p.base+': un attimo per respirare.',
   'cmb.nothing':p=>p.base+': nessuna stoccata.',
   'cmb.offFioretto':p=>'Colpo FUORI BERSAGLIO di '+p.who+': alt, il tempo si annulla.',
-  'cmb.offSciabola':p=>'Colpo sotto la cintura di '+p.who+': non valido.',
+  'cmb.offSciabola':p=>'Colpo sotto la cintura di '+p.who+': non si accende, si continua.',
+  'cmb.offSciabolaOther':p=>'Colpo sotto la cintura di '+p.who+': non si accende. Vale il colpo di '+p.other+', stoccata a '+p.other+'.',
   'cmb.penalty':p=>p.who+' esce dal fondo pedana: stoccata di penalità a '+p.other+'.',
 
   /* --- azioni e armi --- */

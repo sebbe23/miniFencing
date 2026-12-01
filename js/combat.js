@@ -45,6 +45,8 @@ export function newBout(opp){
     verdict:'', round:0
   };
   applyMuts(G.bout);   // regole speciali (stoccate, convenzione, pedana corta)
+  { const K=BALANCE.CLOCK; G.bout.clock=Math.max(K.min,K.perTouch*G.bout.touches); }  // secondi di scherma
+  G.bout.overtime=false; G.bout.lotPrio=null; G.bout.winner=null;
   // i mutatori visti almeno una volta entrano nel glossario
   let mutNew=false;
   for(const m of G.bout.muts){ if(!G.meta.mutSeen[m]){ G.meta.mutSeen[m]=true; mutNew=true; } }
@@ -258,14 +260,14 @@ export function resolveTurn(aL,aR){
         ev.txt=t('cmb.cavazione',{base:baseTxt,who:NAME(prepAtt)});
       } else if(!b.conv){ // SPADA: niente convenzione
         ev.touch[0]=ev.touch[1]=true;
-        if(b.score[0]===b.touches-1&&b.score[1]===b.touches-1){
+        if((b.score[0]===b.touches-1&&b.score[1]===b.touches-1)||b.overtime){
           ev.annul=true; ev.touch=[false,false];
           ev.txt=t('cmb.doubleAnnul',{base:baseTxt,n:b.touches-1});
         } else ev.txt=t('cmb.doubleBoth',{base:baseTxt});
       } else if(pr===null){
         ev.txt=t('cmb.simul',{base:baseTxt});
       } else {
-        ev.touch[pr]=true; ev.prioAward=pr;
+        ev.touch[pr]=true; ev.prioAward=pr; ev.dblFrom=1-pr;   // anche l'altro ha toccato (conta se il primo è fuori bersaglio in sciabola)
         const why = code==='D:I' ? t('cmb.whyInit')
           : (aL==='RM'||aR==='RM') ? t('cmb.whyRemise')   // l'azione d'offesa ha priorità sulla rimessa
           : (aL==='PF'||aR==='PF') ? t('cmb.whyPrep')     // attacco sulla preparazione (presa di ferro)
@@ -290,6 +292,13 @@ export function resolveTurn(aL,aR){
         if(rnd()<p){
           ev.touch[s]=false; ev.off[s]=true;
           ev.txt=t(b.weapon==='fioretto'?'cmb.offFioretto':'cmb.offSciabola',{who:NAME(s)});
+          // SCIABOLA: il colpo fuori bersaglio non si accende e la frase continua:
+          // se anche l'altro ha toccato, il suo colpo (se valido) vale
+          if(b.weapon==='sciabola'&&ev.dblFrom===1-s){
+            const o=1-s, po=Math.max(0, offP - statOf(o,'tec')*BALANCE.tecOff)*offTargetMul(o);
+            if(rnd()>=po){ ev.touch[o]=true; ev.prioAward=o; ev.txt=t('cmb.offSciabolaOther',{who:NAME(s),other:NAME(o)}); }
+          }
+          break;
         }
       }
     }
@@ -322,13 +331,37 @@ export function resolveTurn(aL,aR){
   }
   if(aL==='BR') b.pressure[0]=clamp(b.pressure[0]+breatheAmount(0),0,PR.max);
   if(aR==='BR') b.pressure[1]=clamp(b.pressure[1]+breatheAmount(1),0,PR.max);
-  if(scored||ev.off[0]||ev.off[1]||ev.annul){
+  // fioretto: il fuori bersaglio ferma la frase (alt). Sciabola: non si accende, la frase continua
+  const offHalt=b.weapon!=='sciabola'&&(ev.off[0]||ev.off[1]);
+  if(scored||offHalt||ev.annul){
     b.prio=null;
     if(scored){ b.pos=b.startPos.slice(); b.missed=[false,false]; b.exposed=[false,false]; }
   } else {
     b.prio = gained;   // solo l'iniziativa presa in questo tempo passa al successivo
   }
-  b.lamps=[ev.touch[0]?'hit':ev.off[0]?'off':null, ev.touch[1]?'hit':ev.off[1]?'off':null];
+  /* 9b — cronometro: il tempo di scherma scorre a ogni tempo (mai nella lezione) */
+  if(b.clock!=null&&!b.lesson&&b.winner==null){
+    const K=BALANCE.CLOCK;
+    if(b.overtime&&b.score[0]!==b.score[1]){          // minuto supplementare: la prima stoccata decide
+      b.winner=b.score[0]>b.score[1]?0:1;
+    } else if(b.score[0]<b.touches&&b.score[1]<b.touches){
+      const quiet=a=>['SF','SB','BR','HS'].includes(a);
+      b.clock=Math.max(0,b.clock-(quiet(aL)&&quiet(aR)?K.stepTempo:K.perTempo));
+      if(b.clock<=0){
+        if(b.overtime){                               // fine del supplementare: vince chi ha la priorità
+          b.winner=b.lotPrio; ev.txt+=' '+t('cmb.overtimeEnd',{who:NAME(b.lotPrio)});
+        } else if(b.score[0]!==b.score[1]){           // tempo scaduto: vince chi è avanti
+          b.winner=b.score[0]>b.score[1]?0:1; ev.txt+=' '+t('cmb.timeUp',{who:NAME(b.winner)});
+        } else {                                      // parità: priorità per sorteggio + 1 minuto
+          b.overtime=true; b.clock=K.overtime; b.lotPrio=rnd()<0.5?0:1;
+          b.pos=b.startPos.slice(); b.missed=[false,false]; b.exposed=[false,false]; b.prio=null;
+          ev.txt+=' '+t('cmb.overtime',{who:NAME(b.lotPrio)});
+        }
+      }
+    }
+  }
+  const offLamp=b.weapon!=='sciabola';   // in sciabola non esiste la lampada bianca
+  b.lamps=[ev.touch[0]?'hit':(ev.off[0]&&offLamp)?'off':null, ev.touch[1]?'hit':(ev.off[1]&&offLamp)?'off':null];
   if(b.log) b.log.push({aL,aR,tL:ev.touch[0],tR:ev.touch[1]});
   emit('turn:resolved',{aL,aR,ev,dist:d0,ctxKey,spar:!!b.opp.spar,lesson:!!b.lesson});
 
@@ -345,21 +378,25 @@ export function resolveTurn(aL,aR){
     else if(['AT','FA','RM'].includes(aL)||['AT','FA','RM'].includes(aR)) sfx.swish();
     else if(ev.moves[0]||ev.moves[1]) sfx.step();
     b.phase='verdict'; refreshBoutUI();
-    const over=b.score[0]>=b.touches||b.score[1]>=b.touches;
+    const over=boutOver(b);
     document.getElementById('contBtn').classList.add('on');
-    document.getElementById('contBtn').textContent = over ? t(b.score[0]>b.score[1]?'bout.win':'bout.lose') : t('bout.next');
+    document.getElementById('contBtn').textContent = over ? t(playerWon(b)?'bout.win':'bout.lose') : t('bout.next');
   },1000);
 }
 export function nextTempo(){
   const b=G.bout; if(!b||b.phase!=='verdict')return;
   document.getElementById('contBtn').classList.remove('on');
   if(b.lesson&&hooks.lessonNext){ hooks.lessonNext(); return; }
-  if(b.score[0]>=b.touches||b.score[1]>=b.touches){ endBout(); return; }
+  if(boutOver(b)){ endBout(); return; }
   b.lamps=[null,null]; b.anim=null;
   startChoose();
 }
+/* fine assalto: stoccate raggiunte, oppure deciso dal cronometro (b.winner) */
+export function boutOver(b){ return b.winner!=null||b.score[0]>=b.touches||b.score[1]>=b.touches; }
+export function playerWon(b){ return b.winner!=null?b.winner===0:b.score[0]>b.score[1]; }
+export function clockLbl(s){ s=Math.max(0,Math.ceil(s)); return (s/60|0)+':'+String(s%60).padStart(2,'0'); }
 export function endBout(){
-  const b=G.bout, won=b.score[0]>b.score[1];
+  const b=G.bout, won=playerWon(b);
   heartbeat(false);
   carryPut(b);   // Veterano/Campione/rivale: ricorda le tue abitudini per il prossimo match
   if(won) sfx.win(); else sfx.lose();
