@@ -9,7 +9,7 @@ import { G } from './state.js';
 import { BALANCE, clamp, reachKind } from './balance.js';
 import { WEAPONS } from './data.js';
 import { drawHero, fnt } from './sprites.js';
-import { lowres, backdrop } from './scenes.js';
+import { lowres, stage } from './scenes.js';
 import { show } from './ui.js';
 import { saveGame } from './save.js';
 import { sfx } from './audio.js';
@@ -76,14 +76,14 @@ export function currentTitle(){
 
 function drawPreview(){
   const c=lowres('cvCustom',(x,w,h)=>{
-    backdrop(x,'palestra',false,48,w,h);
-    drawHero(x,52,94,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'rest',cm:G.height});
-    drawHero(x,122,94,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'lunge',cm:G.height});
+    const gy=h-12; stage(x,'palestra',false,w,h,gy,260);
+    drawHero(x,Math.round(w/2-60),gy,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'rest',cm:G.height});
+    drawHero(x,Math.round(w/2+4),gy,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'lunge',cm:G.height});
   });
   if(!c) return;
-  const t=currentTitle();
-  c.textAlign='right'; c.font=fnt(16); c.fillStyle='#05060e'; c.fillText((G.name||'').toUpperCase(),468,26); c.fillStyle='#ffd84d'; c.fillText((G.name||'').toUpperCase(),466,24);
-  if(t){ c.font=fnt(13); c.fillStyle='#ffe9a8'; c.fillText('«'+t+'»',466,40); }
+  const t=currentTitle(), R=c.canvas.width-12, T=c.canvas.height*.18;
+  c.textAlign='right'; c.font=fnt(16); c.fillStyle='#05060e'; c.fillText((G.name||'').toUpperCase(),R+2,T+2); c.fillStyle='#ffd84d'; c.fillText((G.name||'').toUpperCase(),R,T);
+  if(t){ c.font=fnt(13); c.fillStyle='#ffe9a8'; c.fillText('«'+t+'»',R,T+16); }
   c.textAlign='left';
 }
 

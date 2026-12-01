@@ -9,7 +9,7 @@ import { CIRCUITS, currentCircuit, roundName, newBracket, careerNodes } from './
 import { PERKS, sogliaOf, gradoOf, nodesOwned, NODES_TOTAL } from './perks.js';
 import { openSchool } from './school.js';
 import { drawBust, fnt } from './sprites.js';
-import { drawHub, drawPodium, lowres, backdrop } from './scenes.js';
+import { drawHub, drawPodium, lowres, stage, drawScreen, setSceneData } from './scenes.js';
 import { drawHero, silLook } from './pixel.js';
 import { validActs, distLbl, distOf } from './combat.js';
 import { t } from './i18n/index.js';
@@ -32,6 +32,7 @@ export function show(id){
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
   document.getElementById(id).classList.add('on');
   G.screen=id;
+  drawScreen(id);   // la scena in alto si dipinge subito, poi respira col loop
   if(!G.bout) useStream('gen');   // fuori dall'assalto (anche dopo un abbandono) si torna allo stream generico
   document.body.dataset.circuit=G.elite?'elite':String(Math.min(G.circuit,2)); // accento colore per circuito
   music(id==='scrBout'?boutMusicName():(G.bout&&id==='scrGloss')?null:id==='scrWin'?'win':'hub');
@@ -323,7 +324,7 @@ export function openSummary(sum){
       coachBox.hidden=false; coachBtn.hidden=true;
     };
   }
-  show('scrSummary');
+  setSceneData('summary',sum); show('scrSummary');
 }
 
 /* le tue abitudini lette dal profilo (F3): righe per l'analisi del coach */
@@ -404,14 +405,15 @@ export function openStats(){
   const honor=currentTitle();
   document.getElementById('stTitle').textContent=honor?'«'+honor+'»':'';
   /* ritratto one-shot (niente rAF: si ridisegna solo aprendo la schermata) */
+  let shelfY=0, shelfX=0;
   const c=lowres('cvProfile',(x,w,h)=>{
-    backdrop(x,'palestra',false,40,w,h,0);
-    drawHero(x,46,84,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'salute'});
-    const n=Math.min(8,G.titles);
-    x.fillStyle='#6a4a30'; x.fillRect(104,58,124,2);
-    for(let i=0;i<n;i++){ const tx=110+i*15; x.fillStyle='#8f6e2e'; x.fillRect(tx,55,9,3); x.fillStyle='#d9a441'; x.fillRect(tx+2,46,5,9); x.fillRect(tx,44,9,3); x.fillStyle='#ffe08a'; x.fillRect(tx+2,45,1,7); }
+    const gy=h-12; stage(x,'palestra',false,w,h,gy,140);
+    drawHero(x,Math.round(w*.26),gy,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'salute'});
+    const n=Math.min(8,G.titles), sx=Math.round(w*.46), sy=gy-84; shelfY=sy; shelfX=sx;
+    x.fillStyle='#6a4a30'; x.fillRect(sx,sy,Math.min(124,w-sx-6),2);
+    for(let i=0;i<n;i++){ const tx=sx+6+i*15; if(tx+9>w-4) break; x.fillStyle='#8f6e2e'; x.fillRect(tx,sy-3,9,3); x.fillStyle='#d9a441'; x.fillRect(tx+2,sy-12,5,9); x.fillRect(tx,sy-14,9,3); x.fillStyle='#ffe08a'; x.fillRect(tx+2,sy-13,1,7); }
   });
-  if(c&&!G.titles){ c.fillStyle='#d8c8a8'; c.font=fnt(13); c.textAlign='left'; c.fillText(t('prof.shelfEmpty'),220,100); }
+  if(c&&!G.titles){ c.fillStyle='#d8c8a8'; c.font=fnt(13); c.textAlign='left'; c.fillText(t('prof.shelfEmpty'),shelfX*2+4,shelfY*2+22); }
   let html='';
   for(const k of ['vel','tec','rif','con']){
     let pips=''; for(let i=0;i<Math.min(12,G.stats[k]);i++)pips+='<span class="pip on"></span>';

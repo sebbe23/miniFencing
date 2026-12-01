@@ -280,10 +280,17 @@ export function renderBout(now){
   for(const f of V.F){ if(V.gt<(f.blink||0)&&Math.floor(V.gt/60)%2===0&&!(V.gt<f.sil)) continue; f.last=drawChar(R,f,V.gt,GY,LOOK); }
   for(const f of V.F) f.base+=cam;
   V.fx=V.fx.filter(e=>now-e.t0<1200); drawFX(R,V.fx.map(e=>Object.assign({},e,{x:e.x-cam})),now);
-  // composizione ×2 con scossa sul colpo
+  // composizione ×2 con scossa sul colpo. Il canvas prende la forma del suo riquadro:
+  // la pedana (240×160) resta al centro in basso, intorno si allarga lo sfondo alto.
   const sk=now<V.shake?Math.round(Math.sin(now/16)*3):0, sy=now<V.shake?Math.round(Math.cos(now/21)*2):0;
-  c.imageSmoothingEnabled=false; c.fillStyle='#05060e'; c.fillRect(0,0,480,320);
-  c.drawImage(R.flush(),0,0,W,H,sk,sy,480,320);
+  const lay=layoutFor(cv,bg.WW), {LW,LH,ox,oy}=lay; V.ox=ox; V.oy=oy;
+  if(cv.width!==LW*2||cv.height!==LH*2){ cv.width=LW*2; cv.height=LH*2; }
+  c.imageSmoothingEnabled=false; c.fillStyle='#05060e'; c.fillRect(0,0,cv.width,cv.height);
+  if(LW>W||LH>H){ const tb=tallCanvas(boutThemeId(),boutFinale(),V.P,V.b.startPos||[4,9]);
+    let sx=cam-ox, dx=0; if(sx<0){ dx=-sx; sx=0; } const ww=Math.min(LW-dx,tb.width-sx), syy=Math.max(0,tb.height-LH), hh=Math.min(LH,tb.height);
+    c.drawImage(tb,sx,syy,ww,hh,dx*2+sk,(LH-hh)*2+sy,ww*2,hh*2); }
+  c.drawImage(R.flush(),0,0,W,H,ox*2+sk,oy*2+sy,480,320);
+  c.save(); c.translate(ox*2,oy*2);
   // nomi, titolo, archetipo, pressione avversaria (su una fascia scura per leggerli su ogni sfondo)
   { const g=c.createLinearGradient(0,0,0,60); g.addColorStop(0,'rgba(5,6,14,.75)'); g.addColorStop(1,'rgba(5,6,14,0)'); c.fillStyle=g; c.fillRect(0,0,120,60); c.fillRect(360,0,120,60); }
   txt(c,G.name.toUpperCase(),10,22,19,'#ffffff');
@@ -308,9 +315,56 @@ export function renderBout(now){
   if(b.anim&&b.anim.type==='salute'&&boutFinale()){
     c.fillStyle='rgba(12,14,28,0.82)'; c.fillRect(150,126,180,44); c.strokeStyle='#d9a441'; c.lineWidth=3; c.strokeRect(150,126,180,44);
     txt(c,t(b.opp.arch==='cam'?'bout.granFinale':'bout.finale'),240,156,22,'#ffd84d','center'); }
+  c.restore();
 }
-/* x a schermo (canvas 480) della posizione p: per chi disegna sopra la scena */
-export function posToX(p){ return V?(posX(p)-Math.round(V.cam))*2:posX(p)*2; }
+/* x sul canvas dell'assalto della posizione p: per chi disegna sopra la scena */
+export function posToX(p){ return V?(posX(p)-Math.round(V.cam)+(V.ox||0))*2:posX(p)*2; }
+
+/* ---------- misura dello schermo ----------
+   pixel ×2 sui telefoni, ×3 sugli schermi larghi (tablet). La pedana non scende mai
+   sotto i 240 pixel di larghezza: sui telefoni stretti si rimpicciolisce un poco. */
+export function pxFor(cssW){ return cssW>=720?3:2; }
+function layoutFor(cv,WW){
+  const box=cv.parentElement, bw=box&&box.clientWidth||480, bh=box&&box.clientHeight||320;
+  const px=pxFor(bw);
+  const LW=Math.min(WW,Math.max(W,Math.ceil(bw/px))), LH=Math.max(H,Math.round(LW*bh/bw));
+  return {LW,LH,ox:(LW-W)>>1,oy:LH-H};
+}
+/* ---------- sfondi alti: la scena (160 righe) più un soffitto che sale fino al bordo ---------- */
+export const EXT=220;
+const _tall=new Map();
+export function tallCanvas(theme,finale,P=14,SPOS=[4,9]){
+  const key=theme+'|'+finale+'|'+P+'|'+SPOS; if(_tall.has(key)) return _tall.get(key);
+  const s=sceneCanvas(theme,finale,P,SPOS), WW=s.width, c=document.createElement('canvas'); c.width=WW; c.height=EXT+H;
+  const x=c.getContext('2d'); x.imageSmoothingEnabled=false;
+  const d=s.getContext('2d').getImageData(WW>>1,0,1,1).data, top='#'+[d[0],d[1],d[2]].map(v=>v.toString(16).padStart(2,'0')).join('');
+  if(theme==='palestra'){
+    // parete alta della sala, travi del soffitto, lampade a campana
+    for(let y=0;y<EXT;y++){ x.fillStyle=mix('#141220',top,Math.min(1,y/EXT)); x.fillRect(0,y,WW,1); }
+    for(let i=0;i<WW;i+=22){ x.fillStyle='rgba(0,0,0,.12)'; x.fillRect(i,EXT-120,1,120); }
+    x.fillStyle='#3a2618'; x.fillRect(0,EXT-150,WW,6); x.fillStyle='#5a3e28'; x.fillRect(0,EXT-150,WW,1); x.fillStyle='#24160e'; x.fillRect(0,EXT-144,WW,2);
+    for(let i=30;i<WW;i+=120){ x.fillStyle='#24160e'; x.fillRect(i,EXT-144,1,58); x.fillStyle='#4a4660'; x.fillRect(i-6,EXT-86,13,5); x.fillStyle='#2a2838'; x.fillRect(i-7,EXT-81,15,2);
+      x.fillStyle='#ffe9b0'; x.fillRect(i-4,EXT-79,9,1); x.fillStyle='rgba(255,226,160,.10)'; for(let r=1;r<14;r++) x.fillRect(i-4-r,EXT-79+r,9+2*r,1); }
+    for(let i=0;i<WW;i+=6){ x.fillStyle='#1a1424'; x.fillRect(i,0,3,EXT-150); }
+  } else {
+    // tetto del palazzetto: capriate, file di fari, cavi
+    for(let y=0;y<EXT;y++){ x.fillStyle=mix('#04050c',top,Math.min(1,Math.pow(y/EXT,1.6))); x.fillRect(0,y,WW,1); }
+    const ty=EXT-58;
+    x.fillStyle='#1a1f3a'; x.fillRect(0,ty,WW,3); x.fillRect(0,ty+12,WW,3);
+    for(let i=0;i<WW;i+=12){ x.fillStyle='#1a1f3a'; for(let k=0;k<12;k++){ x.fillRect(i+k,ty+3+k%12,1,1); } }
+    for(let i=16;i<WW;i+=44){ x.fillStyle='#2a3058'; x.fillRect(i,ty+15,10,5); x.fillStyle=theme==='arena'||finale?'#fff1c8':'#f4f6ff'; x.fillRect(i+2,ty+20,6,2);
+      x.fillStyle='rgba(255,241,200,.06)'; for(let r=1;r<20;r++) x.fillRect(i+2-r,ty+21+r,6+2*r,1); }
+    x.fillStyle='#10142a'; for(let i=8;i<WW;i+=60) x.fillRect(i,0,1,ty);
+    if(theme==='palazzetto'||theme==='arena'){ // maxischermo sospeso
+      const mx=(WW>>1)-34, my=ty-62; x.fillStyle='#05060e'; x.fillRect(mx-2,my-2,72,40); x.fillStyle='#141a3a'; x.fillRect(mx,my,68,36);
+      for(let j=0;j<36;j+=2){ x.fillStyle='rgba(98,216,255,.06)'; x.fillRect(mx,my+j,68,1); }
+      x.fillStyle='#62d8ff'; x.fillRect(mx+6,my+8,20,3); x.fillStyle='#ffd84d'; x.fillRect(mx+42,my+8,20,3); x.fillStyle='#e8ecff'; x.fillRect(mx+28,my+20,12,8);
+      x.fillStyle='#10142a'; x.fillRect(mx+10,0,1,my-2); x.fillRect(mx+57,0,1,my-2); }
+    if(finale){ const cs=['#e2453d','#ffd84d','#39d672','#7fb4ff']; for(let i=4;i<WW;i+=10){ x.fillStyle=cs[(i/10|0)%4]; x.fillRect(i,ty-8,5,2); x.fillRect(i+1,ty-6,3,1); } }
+  }
+  x.drawImage(s,0,EXT);
+  _tall.set(key,c); return c;
+}
 /* sfondo di un tema come canvas (WW×160): le schermate fuori dall'assalto ne ritagliano una striscia */
 const _sc=new Map();
 export function sceneCanvas(theme,finale,P=14,SPOS=[4,9]){
