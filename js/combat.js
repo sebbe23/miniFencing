@@ -277,6 +277,7 @@ export function resolveTurn(aL,aR){
   }
 
   /* 8 — movimento e pedana */
+  const posFrom=b.pos.slice();   // per l'animazione: da dove partono i tiratori
   b.pos[0]=b.pos[0]+ev.moves[0];
   b.pos[1]=b.pos[1]+ev.moves[1];
   if(b.pos[1]-b.pos[0]<1){ const mid=(b.pos[0]+b.pos[1])/2; b.pos[0]=Math.floor(mid); b.pos[1]=b.pos[0]+1; }
@@ -284,6 +285,7 @@ export function resolveTurn(aL,aR){
   if(b.pos[1]>b.piste-1){ ev.penalty=1; ev.touch=[true,false]; ev.off=[false,false]; ev.txt=t('cmb.penalty',{who:NAME(1),other:NAME(0)}); }
   b.pos[0]=clamp(b.pos[0],0,b.piste-2);
   b.pos[1]=clamp(b.pos[1],1,b.piste-1);
+  const posTo=b.pos.slice();     // dove avviene l'azione (prima del rientro in guardia dopo la stoccata)
 
   /* 9 — punteggio, pressione, priorità */
   const PR=BALANCE.PRESSURE;
@@ -312,7 +314,7 @@ export function resolveTurn(aL,aR){
   emit('turn:resolved',{aL,aR,ev,dist:d0,ctxKey,spar:!!b.opp.spar,lesson:!!b.lesson});
 
   /* 10 — animazione e verdetto */
-  b.anim={type:'clash',aL,aR,ev,t0:performance.now(),dur:950};
+  b.anim={type:'clash',aL,aR,ev,t0:performance.now(),dur:950,from:posFrom,to:posTo};
   b.tellOn=false;
   saveGame(); // persiste le osservazioni dell'archivio anche a metà assalto
   setTimeout(()=>{ if(!G.bout) return;

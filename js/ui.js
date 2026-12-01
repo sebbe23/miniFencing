@@ -182,7 +182,7 @@ export function openCareer(){
     if(n.state==='locked'){
       info=n.elite?t('career.lockedElite'):t('career.locked',{n:n.incontri});
     } else {
-      const names=n.pool.map(id=>archUnlocked(id)?ARCH[id].nome:t('career.unknownOpp',{weapon:WEAPONS[ARCH[id].arma].label}));
+      const names=n.pool.map(id=>archUnlocked(id)?ARCH[id].nome:t('career.unknownOpp'));
       info=names.join(' · ');
     }
     const tags=[];
@@ -213,7 +213,7 @@ export function openBracket(){
     const div=document.createElement('div');
     div.className='match'+(i===br.round?' next':i<br.round?' won':'');
     div.innerHTML='<span>'+roundName(i,tot)+(o.rival?' · <b style="color:var(--yellow)">'+t('brk.rival')+'</b>':'')+(o.arch==='cam'?' · <b style="color:var(--brass)">'+t('brk.champion')+'</b>':'')+(o.touches?' · '+t('brk.touches',{n:o.touches}):'')+
-      '<br><b style="color:var(--white)">'+G.name+'</b> vs <b>'+o.nome+'</b><br><span class="small">'+ARCH[o.arch].nome+' · '+WEAPONS[ARCH[o.arch].arma].label+'</span></span>'+
+      '<br><b style="color:var(--white)">'+G.name+'</b> vs <b>'+o.nome+'</b><br><span class="small">'+ARCH[o.arch].nome+'</span></span>'+
       '<span class="res">'+(i<br.round?br.results[i]+' ✓':i===br.round?'▶':'')+'</span>';
     list.appendChild(div);
   });
