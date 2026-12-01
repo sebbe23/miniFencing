@@ -167,7 +167,7 @@ for(const a of ACTS){ const id=ACT_INFO[a].btn; if(!id)continue;
 }
 document.addEventListener('keydown',e=>{
   if(G.screen==='scrBout'){
-    const map={'1':'AT','2':'FA','3':'PR','4':'CT','5':'PF','6':'RM','b':'BR','B':'BR',
+    const map={'1':'AT','2':'FA','3':'PR','4':'CT','5':'PF','6':'RM','7':'KT','b':'BR','B':'BR',
                'ArrowRight':'SF','ArrowLeft':'SB'};
     if(map[e.key]){ e.preventDefault(); playerAct(map[e.key]); }
     if(e.key==='Enter'){ e.preventDefault(); nextTempo(); }

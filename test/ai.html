@@ -29,7 +29,7 @@ try{
   const aimodel=await import('../js/aimodel.js');
   aimodel.initAIModel();
 
-  const ACT=['AT','FA','PR','CT','PF','RM','SF','SB','BR'];
+  const ACT=['AT','FA','PR','CT','PF','KT','RM','SF','SB','BR'];
   /* setup di un assalto senza presentazione (mirror di newBout, niente show/salute) */
   function setup(archId,tier,seed,carry){
     const arch=ARCH[archId], opp={arch:archId,nome:'sim',pal:arch.pal,diff:tier*BALANCE.TIER_DIFF};
@@ -44,19 +44,20 @@ try{
       missed:[false,false], exposed:[false,false],
       pressure:[0,0], consecTaken:[0,0], breathe:[2,2],
       lastActs:[[],[]], log:[], phase:'resolve', timerDur:9, aiChoice:null,
-      tellOn:false, tellType:null, anim:null, lamps:[null,null], verdict:'', round:0 };
+      tellOn:false, tellType:null, anim:null, lamps:[null,null], verdict:'', round:0,
+      clock:Math.max(BALANCE.CLOCK.min,BALANCE.CLOCK.perTouch*BALANCE.TOUCHES), overtime:false, lotPrio:null, winner:null };   // cronometro come in pedana
   }
   /* un assalto completo: il bot-giocatore usa botFn(valid)->azione; l'IA usa aiChoose. */
   function playBout(archId,tier,seed,botFn,carry){
     setup(archId,tier,seed,carry);
     const b=G.bout, aiActs={}; let guard=0;
-    while(b.score[0]<b.touches&&b.score[1]<b.touches&&guard++<120){
+    while(!combat.boutOver(b)&&guard++<200){
       const valid=[...combat.validActs(0)];
       const aL=botFn(valid,b);
       const aR=ai.aiChoose(); aiActs[aR]=(aiActs[aR]||0)+1;
       combat.resolveTurn(aL,aR);
     }
-    return {win:b.score[1]>b.score[0], sc:b.score.slice(), turns:guard, aiActs};
+    return {win:!combat.playerWon(b), sc:b.score.slice(), turns:guard, aiActs};
   }
   const spammer=act=>valid=>valid.includes(act)?act:(valid.includes('SF')?'SF':valid[0]);
   /* bot a BIAS stazionario: 62% finta, resto attacco. Un'abitudine di frequenza,
@@ -124,6 +125,22 @@ try{
   log.push('<table><tr><th>assalto</th><th>win-rate IA</th></tr>'+
     '<tr><td>1°</td><td>'+pct(firstWR/M)+'</td></tr><tr><td>6° (memoria)</td><td>'+pct(laterWR/M)+'</td></tr></table>');
 
+  // === 5. nessuna mossa dominante: una sola azione ripetuta non batte i lettori forti ===
+  log.push('<h2>Strategia fissa (una sola azione) vs Veterano t3 e Campione t4, N=100</h2>');
+  log.push('<table><tr><th>arma</th><th>azione</th><th>vince il giocatore vs Vet</th><th>vs Campione</th></tr>');
+  let worstFixed=0, worstLbl='';
+  for(const w of ['fioretto','spada','sciabola']){
+    G.weapon=w; resetCareer(w,'Sim');
+    for(const a of ['AT','FA','PR','CT','PF','KT']){
+      const fn=(valid)=>valid.includes(a)?a:(valid.includes('SF')?'SF':valid[0]);
+      const pv=1-run('vet',3,fn,100,5000).wr, pc=1-run('cam',4,fn,100,6000).wr;
+      if(Math.max(pv,pc)>worstFixed){ worstFixed=Math.max(pv,pc); worstLbl=w+' '+a; }
+      log.push('<tr><td>'+w+'</td><td>'+a+'</td><td>'+pct(pv)+'</td><td>'+pct(pc)+'</td></tr>');
+    }
+  }
+  log.push('</table>');
+  G.weapon='fioretto'; resetCareer('fioretto','Sim');
+
   // === verdetti automatici ===
   log.push('<h2>Verdetti</h2>');
   const check=(name,cond)=>log.push('<div class="'+(cond?'pass':'fail')+'">'+(cond?'PASS':'FAIL')+' — '+name+'</div>');
@@ -133,6 +150,7 @@ try{
   check('il modello ≥ euristica legacy sul bias (non peggiora, spesso meglio)', modelWR>=legacyWR-0.01);
   check('il Campione resta vario (entropia > 1.4 bit, ≥5 azioni)', entropy(camR.acts)>1.4 && Object.keys(camR.acts).length>=5);
   check('la memoria non peggiora contro lo schema ripetuto (6° ≥ 1° − 5pt)', laterWR/M>=firstWR/M-0.05);
+  check('nessuna mossa dominante: una sola azione ripetuta vince ≤ 65% contro Veterano e Campione (peggiore: '+worstLbl+' '+pct(worstFixed)+')', worstFixed<=0.65);
 
   localStorage.setItem=realSet;
 }catch(e){ log.push('<div class="fail">ERROR — '+e.message+'\n'+(e.stack||'')+'</div>'); }

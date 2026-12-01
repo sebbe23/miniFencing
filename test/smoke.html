@@ -218,7 +218,16 @@ try{
   localStorage.clear();
 
   // Casi di test della convenzione documentati nella MATRIX
-  ok('AT|PF → D:R (presa di ferro ha priorità)', cellFor('AT','PF').code==='D:R' && !cellFor('AT','PF').flip);
+  ok('AT|PF → D:L (attacco sulla preparazione: priorità a chi attacca)', cellFor('AT','PF').code==='D:L' && !cellFor('AT','PF').flip);
+  ok('PR|PF → cella contesa (chi aspetta in parata può cedere al legamento)', cellFor('PR','PF').code==='C:ferro_R');
+  ok('CT|PF → R (l\'arresto non passa sull\'attacco di ferro)', cellFor('CT','PF').code==='R');
+  ok('PF è un\'offesa: tocca chi avanza o respira, va a vuoto su chi arretra', cellFor('PF','SF').code==='L'&&cellFor('PF','BR').code==='L'&&cellFor('PF','SB').code==='MISS');
+  ok('FA|FA → D:I (attacchi composti simultanei: in spada doppia)', cellFor('FA','FA').code==='D:I');
+  // cronometro: 3:00 a 5 stoccate, fine assalto anche per tempo (winner) a punteggio pari
+  ok('cronometro: 5 stoccate = 3:00, etichetta m:ss', Math.max(BALANCE.CLOCK.min,BALANCE.CLOCK.perTouch*5)===180 && combat.clockLbl(65)==='1:05');
+  ok('cronometro: fine per tempo con priorità sorteggiata', combat.boutOver({winner:1,score:[2,2],touches:5})===true
+     && combat.playerWon({winner:1,score:[2,2],touches:5})===false && combat.playerWon({winner:null,score:[5,3],touches:5})===true
+     && combat.boutOver({winner:null,score:[4,4],touches:5})===false);
   ok('FA|PR → cella contesa finta_L', cellFor('FA','PR').code==='C:finta_L');
   ok('AT|AT → D:I (doppia, iniziativa)', cellFor('AT','AT').code==='D:I');
   // specchiatura

@@ -3,12 +3,18 @@
    ============================================================ */
 import { t } from './i18n/index.js';
 
-export const ACTS = ['AT','FA','PR','CT','PF','RM','SF','SB','BR','HS'];
+/* RUOTA TATTICA (variante A): ogni azione di lama batte la successiva e perde con la precedente
+   AT attacco semplice > PF presa di ferro (sulla preparazione) > KT controtempo (chiude la linea)
+   > CT arresto (lo para e risponde) > FA finta e attacco (tocca nel suo tempo) > PR parata-risposta
+   (la manda a vuoto) > AT (ferma e risponde). Secondarie: AT > FA, PF > CT.
+   NB: l'id 'CT' è l'ARRESTO (storico, resta per compatibilità dei salvataggi); 'KT' è il vero controtempo. */
+export const ACTS = ['AT','FA','PR','CT','PF','KT','RM','SF','SB','BR','HS'];
 /* nomi via getter: si localizzano al volo (i testi vivono in js/i18n/) */
 export const ACT_INFO = {
   AT:{get n(){return t('act.AT')}, btn:'aAT'}, FA:{get n(){return t('act.FA')}, btn:'aFA'},
   PR:{get n(){return t('act.PR')}, btn:'aPR'}, CT:{get n(){return t('act.CT')}, btn:'aCT'},
-  PF:{get n(){return t('act.PF')}, btn:'aPF'}, RM:{get n(){return t('act.RM')}, btn:'aRM'},
+  PF:{get n(){return t('act.PF')}, btn:'aPF'}, KT:{get n(){return t('act.KT')}, btn:'aKT'},
+  RM:{get n(){return t('act.RM')}, btn:'aRM'},
   SF:{get n(){return t('act.SF')}, btn:'aSF'}, SB:{get n(){return t('act.SB')}, btn:'aSB'},
   BR:{get n(){return t('act.BR')}, btn:'aBR'}, HS:{get n(){return t('act.HS')}, btn:null}
 };
@@ -26,8 +32,9 @@ export const WEAPONS = {
    'V?a:b' = se la remise del lato che la gioca è VALIDA usa a, altrimenti b
    ------------------------------------------------------------------
    CASI DI TEST della convenzione (verificati a mano, vedi resolveTurn):
-   1) FIORETTO — AT(sx) vs PF(dx) → 'D:R': entrambi toccano ma la presa di
-      ferro dà priorità a destra ⇒ punto a DESTRA, verdetto lo spiega.
+   1) FIORETTO — AT(sx) vs PF(dx) → 'D:L': attacco sulla preparazione. La presa
+      di ferro è una preparazione: chi attacca nel suo tempo (cavando la lama)
+      ha la priorità ⇒ punto a SINISTRA. In spada è una doppia.
    2) FIORETTO — FA(sx) vs PR(dx), finta riuscita → la parata va a vuoto,
       stoccata sola di sinistra ⇒ punto a SINISTRA ("finta a sinistra,
       parata a vuoto a destra").
@@ -37,20 +44,24 @@ export const WEAPONS = {
    ------------------------------------------------------------------ */
 export const MATRIX = {
  'AT|AT':'D:I',  'AT|FA':'L',        'AT|PR':'C:parata_R','AT|CT':'C:ct_R',
- 'AT|PF':'D:R',  'AT|RM':'V?D:L:L',  'AT|SF':'L',         'AT|SB':'MISS',
+ 'AT|PF':'D:L',  'AT|RM':'V?D:L:L',  'AT|SF':'L',         'AT|SB':'MISS',
  'AT|BR':'L',    'AT|HS':'L',
- 'FA|FA':'N',    'FA|PR':'C:finta_L','FA|CT':'R',         'FA|PF':'C:ferro_R',
+ 'FA|FA':'D:I',    'FA|PR':'C:finta_L','FA|CT':'R',         'FA|PF':'C:ferro_R',
  'FA|RM':'V?D:L:L','FA|SF':'L',      'FA|SB':'MISS',      'FA|BR':'L', 'FA|HS':'L',
- 'PR|PR':'N',    'PR|CT':'N',        'PR|PF':'R',         'PR|RM':'V?D:L:L',
+ 'PR|PR':'N',    'PR|CT':'N',        'PR|PF':'C:ferro_R',         'PR|RM':'V?D:L:L',
  'PR|SF':'N',    'PR|SB':'N',        'PR|BR':'N',         'PR|HS':'N',
  'CT|CT':'N',    'CT|PF':'R',        'CT|RM':'V?R:N',     'CT|SF':'N',
  'CT|SB':'N',    'CT|BR':'N',        'CT|HS':'N',
- 'PF|PF':'N',    'PF|RM':'L',        'PF|SF':'N',         'PF|SB':'N',
- 'PF|BR':'N',    'PF|HS':'L',
+ 'PF|PF':'N',    'PF|RM':'L',        'PF|SF':'L',         'PF|SB':'MISS',
+ 'PF|BR':'L',    'PF|HS':'L',
  'RM|RM':'V2',   'RM|SF':'V?L:N',    'RM|SB':'V?MISS:N',  'RM|BR':'V?L:N','RM|HS':'V?L:N',
  'SF|SF':'N',    'SF|SB':'N',        'SF|BR':'N',         'SF|HS':'N',
  'SB|SB':'N',    'SB|BR':'N',        'SB|HS':'N',
- 'BR|BR':'N',    'BR|HS':'N',        'HS|HS':'N'
+ 'BR|BR':'N',    'BR|HS':'N',        'HS|HS':'N',
+ /* controtempo (KT): invita l'arresto per pararlo e rispondere. Contro l'attacco semplice
+    è una parata preparata (contesa); la finta inganna quella parata; il ferro lo chiude */
+ 'AT|KT':'C:ktpar_R', 'FA|KT':'C:finta_L', 'PR|KT':'N', 'CT|KT':'C:kt_R', 'PF|KT':'L',
+ 'KT|KT':'N', 'KT|RM':'V?L:N', 'KT|SF':'N', 'KT|SB':'N', 'KT|BR':'N', 'KT|HS':'N'
 };
 // lookup con specchiatura automatica
 export function cellFor(aL,aR){

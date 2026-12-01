@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.0.2 (2026-12-01)
+
+- Griglia delle mosse più fedele alla scherma: la presa di ferro non vince più tutto, l'attacco sulla preparazione ha la priorità, la priorità del passo avanti dura un solo tempo, in spada la cavazione.
+- Ruota tattica: nuova azione Controtempo (tasto 7); «Controtempo» di prima rinominato «Arresto»; in sciabola balestra e affondo al posto della frecciata.
+- IA che risponde alle abitudini del giocatore: nessuna mossa ripetuta vince più del 45% contro Veterano e Campione.
+- Cronometro: 3:00 a 5 stoccate, a scadenza vince chi è avanti, in parità minuto supplementare con priorità sorteggiata.
+- Sciabola: il fuori bersaglio non ferma la frase.
+- Correzioni: animazione della stoccata, icone doppie, etichette arma, promemoria tastiera su telefono.
+
+## 0.0.1
+
+Versione originale, prima della revisione. Copia nel ramo `release/0.0.1`.

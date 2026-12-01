@@ -51,7 +51,7 @@ export const CHAPTERS=[
       {ins:t('tut.cap4.s0'), allow:['SF'], ai:'HS', pos:[5,8]},
       {ins:t('tut.cap4.s1'), allow:['AT'], ai:'AT'},
       {ins:t('tut.cap4.s2'), allow:['SB'], ai:'SF', pos:[5,8]},
-      {ins:t('tut.cap4.s3'), allow:['PF'], ai:'AT', pos:[6,8]},
+      {ins:t('tut.cap4.s3'), allow:['AT'], ai:'SF', pos:[6,8]},
       {end:true, ins:t('tut.cap4.end')}
     ]:[
       {ins:t('tut.cap4.e0'), allow:['AT'], ai:'AT', pos:[6,8]},
@@ -62,11 +62,12 @@ export const CHAPTERS=[
       {ins:t('tut.cap5.s0'), allow:['CT'], ai:'FA', pos:[5,8]},
       {ins:t('tut.cap5.s1'), allow:['CT'], ai:'AT', pos:[5,8], luck:0.99},
       {ins:t('tut.cap5.s2'), allow:['CT'], ai:'FA', pos:[5,8]},
+      {ins:t('tut.cap5.s3'), allow:['KT'], ai:'CT', pos:[5,8], luck:0},
       {end:true, ins:t('tut.cap5.end')}
     ]),
   chap('cap6','⚙',()=>G.tier>=1,'tut.cap6.unlock',(w)=>[
       {ins:t('tut.cap6.s0'), allow:['PF'], ai:'FA', pos:[6,8], luck:0},
-      {ins:t('tut.cap6.s1'), allow:['PF'], ai:'AT', pos:[6,8]},
+      {ins:t('tut.cap6.s1'), allow:['PF'], ai:'PR', pos:[6,8], luck:0},
       {ins:t('tut.cap6.s2'), allow:['PF'], ai:'FA', pos:[6,8], luck:0.99},
       {end:true, ins:t('tut.cap6.end')}
     ]),
@@ -173,7 +174,7 @@ export function openLessons(){
 /* ============================================================
    === GLOSSARIO ===
    ============================================================ */
-const GLOSS_ORDER=['AT','FA','PR','CT','PF','RM','SF','SB','BR'];
+const GLOSS_ORDER=['AT','FA','PR','CT','PF','KT','RM','SF','SB','BR'];
 export function openGlossary(){
   const body=document.getElementById('glossBody');
   const row=txt=>'<div class="small" style="margin:6px 0">'+txt+'</div>';

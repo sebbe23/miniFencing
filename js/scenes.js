@@ -9,6 +9,7 @@ import { playerPal, currentTitle } from './customize.js';
 import { drawBoutBG, boutThemeId, boutFinale, crowd } from './themes.js';
 import { mutLine } from './mutators.js';
 import { t } from './i18n/index.js';
+import { clockLbl } from './combat.js';
 
 let ctx=null;
 function boutCtx(){ return ctx||(ctx=document.getElementById('cv').getContext('2d')); }
@@ -35,6 +36,13 @@ export function renderBout(now){
       const k=(0.85-animT)/0.3; shX=Math.sin(now/16)*3*k; shY=Math.cos(now/21)*2*k;
     }
   }
+  // posizioni da disegnare: nel tempo risolto i tiratori scivolano da dove erano
+  // a dove avviene l'azione (b.pos è già tornato in guardia dopo una stoccata)
+  let ap=b.pos;
+  if(b.anim&&b.anim.type==='clash'&&b.anim.from&&b.anim.to){
+    const k=clamp(animT/0.35,0,1), e=k*k*(3-2*k);
+    ap=[0,1].map(i=>b.anim.from[i]+(b.anim.to[i]-b.anim.from[i])*e);
+  }
   ctx.save(); ctx.translate(shX,shY);
   // sfondo: ambiente del circuito (palestra/palazzetto/arena, variante finale)
   drawBoutBG(ctx, boutThemeId(), boutFinale(), now);
@@ -58,7 +66,12 @@ export function renderBout(now){
   ctx.font=fnt(Math.round(25+(pop&&b.anim.ev.touch[0]?pop:0))); ctx.fillText(b.score[0],230,34);
   ctx.font=fnt(Math.round(25+(pop&&b.anim.ev.touch[1]?pop:0))); ctx.fillText(b.score[1],250,34);
   ctx.font=fnt(12); ctx.fillStyle='#9aa0c0';
-  ctx.fillText(t('bout.touchesLbl',{w:WEAPONS[b.weapon].label.toUpperCase(),n:b.touches}),240,50);
+  ctx.fillText(t('bout.touchesLbl',{w:WEAPONS[b.weapon].label.toUpperCase(),n:b.touches})+(b.clock!=null&&!b.lesson?' · '+clockLbl(b.clock):''),240,50);
+  // minuto supplementare: priorità sorteggiata sopra il tiratore che la detiene
+  if(b.overtime&&b.lotPrio!=null){
+    ctx.fillStyle='#ffd84d'; ctx.font=fnt(11); ctx.textAlign='center';
+    ctx.fillText(t('bout.prioLot'),posToX(b.pos[b.lotPrio]),140);
+  }
   // match point lampeggiante
   if(b.phase!=='intro'&&(b.score[0]===b.touches-1||b.score[1]===b.touches-1)&&(now/500|0)%2){
     ctx.fillStyle='#ffd84d'; ctx.font=fnt(14); ctx.textAlign='center';
@@ -104,21 +117,22 @@ export function renderBout(now){
   }
   // priorità
   if(b.conv&&b.prio!==null){
-    const x=posToX(b.pos[b.prio]);
+    const x=posToX(ap[b.prio]);
     ctx.fillStyle=(now/300|0)%2?'#d9a441':'#ffd84d';
     ctx.beginPath(); ctx.moveTo(x-6,py-72); ctx.lineTo(x+6,py-72); ctx.lineTo(x,py-64); ctx.fill();
     ctx.font=fnt(11); ctx.textAlign='center'; ctx.fillText(t('bout.prio'),x,py-76);
   }
   // schermidori
   const myPal=playerPal();
-  let pose0='guard',pose1='guard',t0=0,x0=posToX(b.pos[0]),x1=posToX(b.pos[1])+oppDx;
+  let pose0='guard',pose1='guard',t0=0,x0=posToX(ap[0]),x1=posToX(ap[1])+oppDx;
   if(b.anim){
     const t=clamp((now-b.anim.t0)/b.anim.dur,0,1);
     if(b.anim.type==='salute'){ pose0=pose1='salute'; }
     else if(b.anim.type==='clash'){
       const ph=t<0.25?'wind':'act';
       pose0=poseFor(b.anim.aL,ph,t); pose1=poseFor(b.anim.aR,ph,t);
-      if(t>0.55){ if(b.anim.ev.touch[1]||b.anim.ev.off[1])pose1='hit'; if(b.anim.ev.touch[0]||b.anim.ev.off[0])pose0='hit'; }
+      if(t>0.55){ const offV=b.weapon!=='sciabola';   // in sciabola il fuori bersaglio non si accende
+        if(b.anim.ev.touch[1]||(offV&&b.anim.ev.off[1]))pose1='hit'; if(b.anim.ev.touch[0]||(offV&&b.anim.ev.off[0]))pose0='hit'; }
       t0=t;
       const push=Math.sin(Math.min(t,0.6)/0.6*Math.PI)*8;
       if(['AT','FA','RM'].includes(b.anim.aL)) x0+=push;
@@ -135,8 +149,8 @@ export function renderBout(now){
   // scintille sul colpo (semi deterministici da b.anim.t0: stabili tra i frame)
   if(b.anim&&b.anim.type==='clash'&&b.anim.ev&&animT>0.55){
     for(let s=0;s<2;s++){
-      if(!(b.anim.ev.touch[s]||b.anim.ev.off[s])) continue;
-      const hitX=posToX(b.pos[1-s])+(s===0?-6:6), hitY=py-32, tt=(animT-0.55)/0.45;
+      if(!(b.anim.ev.touch[s]||(b.anim.ev.off[s]&&b.weapon!=='sciabola'))) continue;
+      const hitX=posToX(ap[1-s])+(s===0?-6:6), hitY=py-32, tt=(animT-0.55)/0.45;
       for(let i=0;i<8;i++){
         const seed=Math.abs(Math.sin(b.anim.t0+i*7.31+s*3.7));
         const ang=seed*Math.PI*2, sp=14+seed*36;
