@@ -6,7 +6,8 @@
    ============================================================ */
 import { G } from './state.js';
 import { WEAPONS } from './data.js';
-import { drawFencer, fnt } from './sprites.js';
+import { drawHero, fnt } from './sprites.js';
+import { lowres, backdrop } from './scenes.js';
 import { show } from './ui.js';
 import { saveGame } from './save.js';
 import { sfx } from './audio.js';
@@ -72,19 +73,16 @@ export function currentTitle(){
 }
 
 function drawPreview(){
-  const cv=document.getElementById('cvCustom'); if(!cv)return;
-  const c=cv.getContext('2d');
-  c.fillStyle='#191c33'; c.fillRect(0,0,480,140);
-  c.fillStyle='#1c2038'; for(let i=0;i<8;i++)if(i%2)c.fillRect(i*60,0,60,80);
-  c.fillStyle='#3c3f55'; c.fillRect(20,120,440,10);
-  c.save(); c.scale(2,2);
-  drawFencer(c,70,62,1,playerPal(),'guard',0);
-  drawFencer(c,170,62,1,playerPal(),'lunge',1);
-  c.restore();
+  const c=lowres('cvCustom',(x,w,h)=>{
+    backdrop(x,'palestra',false,48,w,h);
+    drawHero(x,52,94,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'rest'});
+    drawHero(x,122,94,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'lunge'});
+  });
+  if(!c) return;
   const t=currentTitle();
-  c.fillStyle='#d9a441'; c.font=fnt(14); c.textAlign='right';
-  c.fillText((G.name||'').toUpperCase(),466,24);
-  if(t){ c.fillStyle='#ffd84d'; c.font=fnt(12); c.fillText('«'+t+'»',466,38); }
+  c.textAlign='right'; c.font=fnt(16); c.fillStyle='#05060e'; c.fillText((G.name||'').toUpperCase(),468,26); c.fillStyle='#ffd84d'; c.fillText((G.name||'').toUpperCase(),466,24);
+  if(t){ c.font=fnt(13); c.fillStyle='#ffe9a8'; c.fillText('«'+t+'»',466,40); }
+  c.textAlign='left';
 }
 
 export function openCustomize(){

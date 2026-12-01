@@ -15,7 +15,7 @@ import { G } from './state.js';
 import { saveMeta } from './meta.js';
 import { weekKey } from './weekly.js';
 import { show } from './ui.js';
-import { drawFencer } from './sprites.js';
+import { drawBust } from './sprites.js';
 import { playerPal, UNLOCKS } from './customize.js';
 import { sfx } from './audio.js';
 import { t } from './i18n/index.js';
@@ -76,11 +76,9 @@ function itemCard(item,feat){
   const card=document.createElement('div'); card.className='card acard shopItem'+(owned?' owned':'');
   const mini=document.createElement('canvas'); mini.width=36; mini.height=48;
   const mc=mini.getContext('2d'); mc.fillStyle='#10122a'; mc.fillRect(0,0,36,48);
-  mc.save(); mc.scale(0.5,0.5);
   const pal=Object.assign({},playerPal());
   pal[item.tipo]=item.val;
-  drawFencer(mc,34,92,-1,pal,'guard',0);
-  mc.restore();
+  drawBust(mc,{pal,style:'me',weapon:G.weapon,dir:-1});
   const info=document.createElement('div'); info.style.flex='1';
   info.innerHTML='<h3>'+item.nome+(isFeat&&!owned?' <span class="chk" style="color:var(--yellow)">'+t('shop.featured')+'</span>':'')+'</h3>'+
     '<div class="small">'+t('cust.tipo.'+item.tipo)+' · '+t('shop.band.'+item.band)+'</div>';

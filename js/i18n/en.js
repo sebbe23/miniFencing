@@ -100,7 +100,7 @@ export const EN={
   'bout.lose':'Defeat… ▶',
   'bout.next':'Next tempo ▶',
   'bout.abandon':'Forfeit',
-  'bout.breathe':'😮‍💨 Breathe (<span id="brLeft">2</span>)',
+  'bout.breathe':'<span class="ico"></span>Breathe (<span id="brLeft">2</span>)',
   'bout.stepBack':'<span class="ico">◀</span> Step back',
   'bout.stepFwd':'Step forward <span class="ico">▶</span>',
   'bout.aAT':'<span class="ico">➹</span>Attack',

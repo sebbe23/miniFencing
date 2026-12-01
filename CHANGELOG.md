@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.3 (2026-12-01)
+
+- Nuova grafica pixel art in tutto il gioco: schermidori ridisegnati con volumi, contorni, lamé, volti ed espressioni; ogni avversario ha un carattere suo (capelli, corporatura, sguardo, modo di stare in guardia) e i colori della personalizzazione.
+- Assalto a doppio schermo: scena sopra, comandi touch lucidi sotto con icone pixel per famiglia (offesa, difesa, ferro, misura, fiato).
+- La pedana scorre: i passi restano dove finiscono, chi esce dal fondo si vede uscire, dopo la stoccata si torna camminando sulle linee di messa in guardia.
+- Tabellone con lampade, fuori bersaglio, cronometro e luce della priorità sorteggiata; saluto a viso scoperto, maschera giù, fermo-immagine sul colpo, vittoria e sconfitta a fine assalto.
+- Ambienti ridisegnati: sala d'armi, palazzetto, arena in notturna e serata di finale.
+- Titolo, hub, allenamento, profilo, personalizzazione, podio, archivio, negozio e sparring con i nuovi personaggi.
+
 ## 0.0.2 (2026-12-01)
 
 - Griglia delle mosse più fedele alla scherma: la presa di ferro non vince più tutto, l'attacco sulla preparazione ha la priorità, la priorità del passo avanti dura un solo tempo, in spada la cavazione.

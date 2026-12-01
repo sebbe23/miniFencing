@@ -8,8 +8,9 @@ import { G, archUnlocked } from './state.js';
 import { CIRCUITS, currentCircuit, roundName, newBracket, careerNodes } from './career.js';
 import { PERKS, sogliaOf } from './perks.js';
 import { openSchool } from './school.js';
-import { drawFencer, fnt } from './sprites.js';
-import { drawHub, drawPodium } from './scenes.js';
+import { drawBust, fnt } from './sprites.js';
+import { drawHub, drawPodium, lowres, backdrop } from './scenes.js';
+import { drawHero, silLook } from './pixel.js';
 import { validActs, distLbl, gapToDist } from './combat.js';
 import { t } from './i18n/index.js';
 import { readSave, loadGame, saveGame } from './save.js';
@@ -370,9 +371,7 @@ export function openArchive(){
     const card=document.createElement('div'); card.className='card acard';
     const mini=document.createElement('canvas'); mini.width=36; mini.height=48;
     const mc=mini.getContext('2d'); mc.fillStyle='#10122a'; mc.fillRect(0,0,36,48);
-    mc.save(); mc.scale(0.5,0.5);
-    drawFencer(mc,34,92,-1, unl?a.pal:{suit:'#222633',trim:'#2e3344',mask:'#262b3c'},'guard',0);
-    mc.restore();
+    drawBust(mc,{pal:a.pal,style:id,weapon:a.arma||G.weapon,look:unl?null:silLook('#2a2f48')});
     const info=document.createElement('div'); info.style.flex='1';
     if(unl){
       const tot=Object.values(rec.counts).reduce((s,v)=>s+v,0)||1;
@@ -397,12 +396,14 @@ export function openStats(){
   const honor=currentTitle();
   document.getElementById('stTitle').textContent=honor?'«'+honor+'»':'';
   /* ritratto one-shot (niente rAF: si ridisegna solo aprendo la schermata) */
-  const c=document.getElementById('cvProfile').getContext('2d');
-  c.fillStyle='#1c1a2e'; c.fillRect(0,0,480,120);
-  c.fillStyle='#403222'; c.fillRect(0,104,480,16);
-  c.save(); c.scale(2,2); drawFencer(c,42,52,1,playerPal(),'salute',0); c.restore();
-  for(let i=0;i<Math.min(8,G.titles);i++){ c.fillStyle='#d9a441'; c.fillRect(210+i*30,68,12,22); c.fillStyle='#8f6e2e'; c.fillRect(207+i*30,88,18,4); }
-  if(!G.titles){ c.fillStyle='#565a78'; c.font=fnt(12); c.fillText(t('prof.shelfEmpty'),220,84); }
+  const c=lowres('cvProfile',(x,w,h)=>{
+    backdrop(x,'palestra',false,40,w,h,0);
+    drawHero(x,46,84,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'salute'});
+    const n=Math.min(8,G.titles);
+    x.fillStyle='#6a4a30'; x.fillRect(104,58,124,2);
+    for(let i=0;i<n;i++){ const tx=110+i*15; x.fillStyle='#8f6e2e'; x.fillRect(tx,55,9,3); x.fillStyle='#d9a441'; x.fillRect(tx+2,46,5,9); x.fillRect(tx,44,9,3); x.fillStyle='#ffe08a'; x.fillRect(tx+2,45,1,7); }
+  });
+  if(c&&!G.titles){ c.fillStyle='#d8c8a8'; c.font=fnt(13); c.textAlign='left'; c.fillText(t('prof.shelfEmpty'),220,100); }
   let html='';
   for(const k of ['vel','tec','rif','con']){
     let pips=''; for(let i=0;i<Math.min(12,G.stats[k]);i++)pips+='<span class="pip on"></span>';
