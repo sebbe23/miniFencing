@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="it">
+<head><meta charset="UTF-8"><title>AI harness</title>
+<style>body{background:#14162b;color:#ece5d3;font:13px/1.5 monospace;padding:12px}
+table{border-collapse:collapse;margin:8px 0}td,th{border:1px solid #3a4066;padding:3px 8px;text-align:right}
+th:first-child,td:first-child{text-align:left}h2{color:#d9a441}.pass{color:#39d672}.fail{color:#e2453d}</style>
+</head>
+<body>
+<pre id="out">RUNNING…</pre>
+<script type="module">
+/* Harness di bilanciamento IA (F3): simula assalti seedati IA-vs-bot-scriptato,
+   stampa win-rate e distribuzione delle azioni. Dev-only, non a runtime. */
+const log=[];
+try{
+  localStorage.setItem('minifencing.locale','it');
+  // DOM reale (i callback in setTimeout di resolveTurn toccano il DOM)
+  const doc=new DOMParser().parseFromString(await (await fetch('../index.html')).text(),'text/html');
+  document.body.appendChild(doc.getElementById('app'));
+  // localStorage no-op durante la sim (perf + isolamento)
+  const realSet=localStorage.setItem.bind(localStorage); localStorage.setItem=()=>{};
+
+  const { BALANCE }=await import('../js/balance.js');
+  const { seedStream, useStream }=await import('../js/rng.js');
+  const { ARCH }=await import('../js/archetypes.js');
+  const { WEAPONS }=await import('../js/data.js');
+  const { G, resetCareer }=await import('../js/state.js');
+  const combat=await import('../js/combat.js');
+  const ai=await import('../js/ai.js');
+  const aimodel=await import('../js/aimodel.js');
+  aimodel.initAIModel();
+
+  const ACT=['AT','FA','PR','CT','PF','KT','RM','SF','SB','BR'];
+  /* setup di un assalto senza presentazione (mirror di newBout, niente show/salute) */
+  function setup(archId,tier,seed,carry){
+    const arch=ARCH[archId], opp={arch:archId,nome:'sim',pal:arch.pal,diff:tier*BALANCE.TIER_DIFF};
+    seedStream('bout',seed>>>0); useStream('bout');
+    G.tier=tier;
+    if(!carry) G.aimem={};
+    G.bout={ opp, arch, oppStats:ai.oppStats(opp), seed,
+      model:aimodel.newModel(arch,aimodel.carryFor(opp,arch)),
+      weapon:G.weapon, conv:WEAPONS[G.weapon].conv, touches:BALANCE.TOUCHES,
+      piste:BALANCE.PISTE, startPos:BALANCE.START_POS.slice(), muts:[],
+      score:[0,0], pos:BALANCE.START_POS.slice(), prio:null,
+      missed:[false,false], exposed:[false,false],
+      pressure:[0,0], consecTaken:[0,0], breathe:[2,2],
+      lastActs:[[],[]], log:[], phase:'resolve', timerDur:9, aiChoice:null,
+      tellOn:false, tellType:null, anim:null, lamps:[null,null], verdict:'', round:0,
+      clock:Math.max(BALANCE.CLOCK.min,BALANCE.CLOCK.perTouch*BALANCE.TOUCHES), overtime:false, lotPrio:null, winner:null };   // cronometro come in pedana
+  }
+  function playBout(archId,tier,seed,botFn){
+    setup(archId,tier,seed,false);
+    const b=G.bout; let guard=0;
+    b.breathe=[perks.breatheCount(0),2];
+    while(!combat.boutOver(b)&&guard++<200){
+      const valid=[...combat.validActs(0)];
+      combat.resolveTurn(botFn(valid,b),ai.aiChoose());
+    }
+    return !combat.playerWon(b)?0:1;
+  }
+  let _s=12345; function rnd(){ _s=(_s*1664525+1013904223)>>>0; return _s/4294967296; }
+  const randBot=(valid)=>{ const p=valid.filter(a=>a!=='BR'); return p[(rnd()*p.length)|0]; };
+  const perks=await import('../js/perks.js');
+  function cfg(nodes,stili){ G.perks={}; for(const id of nodes) G.perks[id]=true; G.stili=stili.slice(); G.stats={vel:6,tec:6,rif:6,con:6}; }
+  const ALL=perks.NODE_IDS.filter(id=>id!=='C');
+  const PASSIVE=ALL.filter(id=>!perks.isStile(id));
+  const STILI=ALL.filter(perks.isStile);
+  const N=+(new URLSearchParams(location.search).get('n')||120);
+  log.push('<h2>Win-rate del giocatore (bot casuale, stat 6) vs Veterano tier 2</h2><table><tr><th>config</th><th>fioretto</th><th>spada</th><th>sciabola</th></tr>');
+  const rows=[['nessun nodo',[],[]],['tutte le passive',PASSIVE,[]]].concat(STILI.map(s=>['passive + Stile '+perks.PERKS[s].nome,PASSIVE.concat([s]),[s]]));
+  for(const [name,nodes,stili] of rows){
+    let tds='';
+    for(const w of ['fioretto','spada','sciabola']){
+      G.weapon=w; resetCareer(w,'Sim'); cfg(nodes,stili);
+      let win=0; for(let i=0;i<N;i++) win+=playBout('vet',2,5000+i*7919,randBot);
+      tds+='<td>'+(win/N*100).toFixed(1)+'%</td>';
+    }
+    log.push('<tr><td>'+name+'</td>'+tds+'</tr>');
+  }
+  log.push('</table>');
+  // fasi di scelta con Taccuino / Preveggenza / Sangue freddo
+  G.weapon='fioretto'; resetCareer('fioretto','Sim'); cfg(ALL,['MS2']);
+  setup('vet',2,77,false); const b=G.bout; b.pk={atk1:false,sec:false,pa:false,cr:false,hit1:false,seen:false};
+  b.score=[0,2]; b.lastActs[1]=['AT','AT'];
+  combat.startChoose();
+  log.push('<p class="'+(b.pk.seen?'pass':'fail')+'">Preveggenza scatta sotto di 2: '+b.pk.seen+' · verdetto: '+document.getElementById('verdict')?.textContent+'</p>');
+  log.push('<p>chooseDur con Preveggenza (×0.8): '+b.chooseDur.toFixed(2)+' / '+b.timerDur+'</p>');
+  b.phase='resolve';
+}catch(e){ log.push('<p class="fail">ERROR — '+e.message+'<br>'+(e.stack||'')+'</p>'); }
+document.getElementById('out').innerHTML=log.join('\n');
+</script></body></html>

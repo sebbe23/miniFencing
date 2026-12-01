@@ -25,7 +25,8 @@ if(s==='hub'){ G.pts=3; show('scrHub'); refreshHub();
   if(ovl) document.getElementById('ovl'+ovl).hidden=false; }
 else if(s==='bracket'){ G.circuit=1; newBracket(); G.bracket.round=1; G.bracket.results=['5–2']; openBracket(); }
 else if(s==='career'){ G.circuit=1; G.tourn=1; G.rival={arch:'vet',nome:'H. Yamamoto',pal:null}; openCareer(); }
-else if(s==='school'){ G.pts=5; G.stats.vel=5; G.perks={A1:true}; openSchool(null); }
+else if(s==='school'){ G.pts=7; G.stats.vel=5; G.stats.rif=4; G.perks={A0:true,A1:true,A2:true,AS1:true,D0:true,D1:true,M0:true,G0:true,G5:true}; G.stili=['AS1']; openSchool(null);
+  const sel=new URLSearchParams(location.search).get('n'); if(sel) document.querySelector('#schTree .tnode[data-id="'+sel+'"]').onclick(); }
 else if(s==='lessons'){ G.tier=1; G.lessons={cap1:true,cap2:true}; openLessons(); }
 else if(s==='shop'){ meta.loadMeta(); G.meta.gems=120; G.meta.owned={suit_bordeaux:true};
   (await import('../js/shop.js')).openShop(); }

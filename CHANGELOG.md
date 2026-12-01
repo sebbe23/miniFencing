@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.0.4 (2026-12-01)
+
+- Nuovo albero della Scuola a rete: 41 nodi in 4 rami (Attacco, Gambe e misura, Difesa, Mente), ognuno diviso in due vie, con 4 ponti fra rami vicini. Si impara un nodo se tocca uno già preso.
+- Abilità passive legate alla situazione del match: primo attacco, serie di stoccate, misura, linea di fondo, priorità, match point, ripetizioni dell'avversario.
+- 8 Stili in fondo alle vie: cambiano una regola e hanno un prezzo. In pedana se ne porta uno; completando un ramo si apre il secondo slot. Cambiarli è gratis.
+- Le soglie delle statistiche (5 e 8) sono ora nodi dell'albero nel ramo della loro statistica: servono la statistica al livello e i ◆ del nodo.
+- Gradi da Allievo a Gran Maestro. L'albero intero vale 100 ◆.
+- Salvataggi esistenti: i perk del vecchio albero sono cancellati e i ◆ spesi restituiti.
+
 ## 0.0.3 (2026-12-01)
 
 - Nuova grafica pixel art in tutto il gioco: schermidori ridisegnati con volumi, contorni, lamé, volti ed espressioni; ogni avversario ha un carattere suo (capelli, corporatura, sguardo, modo di stare in guardia) e i colori della personalizzazione.
