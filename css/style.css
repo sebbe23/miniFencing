@@ -411,3 +411,8 @@ button.lesson.sugg{border-color:var(--cyan)}
   #hubGrid button{font-size:16px}
   button{font-size:15px} .small{font-size:18px} #actions button,#moveRow button{font-size:14px}
 }
+/* Scuola: nome e descrizione della statistica su una riga intera, pips e pulsante sotto */
+#schStats .statrow{flex-wrap:wrap;row-gap:4px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#schStats .statrow:last-of-type{border-bottom:0}
+#schStats .statrow .sname{flex:1 1 100%;width:auto}
+#schStats .statrow .sval{width:22px;text-align:left}
