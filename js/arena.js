@@ -15,7 +15,7 @@ import { mutLine } from './mutators.js';
 import { t } from './i18n/index.js';
 import { clockLbl, boutOver, playerWon, gapToDist } from './combat.js';
 import { W, H, C32, cMix, mixh, Raster, charFor, STYLES, Fencer, drawChar, stepTail,
-         ANIM, P, G0, LUNGE, HIT, HIT2, WIN, LOSE, SAL1, SAL2, LOOK, digit, drawFX } from './pixel.js';
+         ANIM, P, G0, LUNGE, HIT, HIT2, WIN, LOSE, SAL1, SAL2, LOOK, digit, drawFX, hsOf } from './pixel.js';
 
 /* pedana: 30 px per posizione, 55 px di margine oltre le linee di fondo */
 export const SP=30, PX0=55, GY=142;
@@ -152,6 +152,7 @@ function ensure(b){
   const P0=b.piste||14, SPOS=b.startPos||[4,9];
   const L=new Fencer(charFor(playerPal(),'me',b.weapon),posX(b.pos[0]),1);
   const Rf=new Fencer(charFor(b.opp.pal,styleOf(b),b.weapon),posX(b.pos[1]),-1);
+  if(b.h){ L.hs=hsOf(b.h[0]); Rf.hs=hsOf(b.h[1]); }   // statura: figure e affondi in proporzione
   V={b, R:new Raster(), bg:bgFor(boutThemeId(),boutFinale(),P0,SPOS), P:P0, gt:0, last:performance.now(), freeze:0, flash:0, shake:0,
      fx:[], q:[], anim:null, busy:false, reveal:0, pend:[0,0], L, Rf, F:[L,Rf], cam:0, done:false};
   V.cam=clamp((posX(b.pos[0])+posX(b.pos[1]))/2-W/2,0,V.bg.WW-W);
@@ -182,7 +183,7 @@ function startSalute(){
 function startClash(a){
   const b=V.b, {aL,aR,ev}=a, from=a.from||b.pos, now=performance.now();
   V.q=[]; V.busy=true; V.done=false;
-  const d0=gapToDist(from[1]-from[0]);
+  const d0=gapToDist(from[1]-from[0]), dS=a.dS||[d0,d0];   // misura personale di ognuno
   const raw=[from[0]+ev.moves[0],from[1]+ev.moves[1]];
   if(raw[1]-raw[0]<1){ const m=(raw[0]+raw[1])/2; raw[0]=Math.floor(m); raw[1]=raw[0]+1; }
   const acts=[aL,aR], disp=[(raw[0]-from[0])*SP,(from[1]-raw[1])*SP];
@@ -190,10 +191,10 @@ function startClash(a){
     const p=rebase(f,posX(from[i])), A=acts[i], D=disp[i];
     let keys;
     if(A==='SF'||A==='SB') keys=stepAnim(D?Math.sign(D):(A==='SF'?1:-1),Math.max(1,Math.round(Math.abs(D)/SP)));
-    else keys=animFor(A,d0,LUNGES.includes(A)?Math.max(0,D):D);
+    else keys=animFor(A,dS[i],LUNGES.includes(A)?Math.max(0,D):D);
     f.play(keys,V.gt,p);
     // polvere all'atterraggio dell'affondo e dei passi
-    if(LAND[A]) at(LAND[A],()=>V.fx.push({k:'dust',x:f.base+f.dir*((d0===0?0:d0===1?.45:1)*LUNGE.rx+LUNGE.ff+4),y:GY-1,t0:performance.now()}));
+    if(LAND[A]) at(LAND[A],()=>V.fx.push({k:'dust',x:f.base+f.dir*((dS[i]===0?0:dS[i]===1?.45:1)*LUNGE.rx+LUNGE.ff*(f.hs||1)+4),y:GY-1,t0:performance.now()}));
     if(A==='SF'||A==='SB') [160,480].forEach((tt,j)=>at(tt,()=>V.fx.push({k:'dust',x:f.base+f.dir*(A==='SF'?30+j*15:-30-j*15),y:GY-1,t0:performance.now()})));
     if(A==='BR') for(let k=0;k<3;k++) at(300+k*240,()=>{ const h=f.last&&f.last.head; if(h) V.fx.push({k:'puff',x:h[0]+V.cam+f.dir*8,y:h[1]+3,d:f.dir,t0:performance.now()}); });
   });

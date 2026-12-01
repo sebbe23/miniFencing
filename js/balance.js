@@ -9,6 +9,12 @@ export const BALANCE = {
      in parità minuto supplementare con priorità sorteggiata */
   CLOCK: { perTouch: 36, min: 60, perTempo: 5, stepTempo: 3, overtime: 60 },  // s per tempo: con azione di lama / solo passi
   PISTE: 14,                 // posizioni 0..13
+  /* MISURA PER ALTEZZA: ogni tiratore ha un allungo (in caselle, rispetto a un 178 cm) e quindi una
+     misura sua. perSquare cm di altezza = una casella intera di allungo; la fascia si arrotonda, quindi
+     da 189 cm la misura d'allungo comincia una casella più lontano, fino a 168 una più vicino.
+     Le percentuali (per cm di differenza tra i due) pesano anche sotto quella soglia; tetto cap. */
+  HEIGHT: { base: 178, perSquare: 20, maxReach: 1.4, min: 160, max: 200, vary: 4,
+            ct: 0.003, reach: 0.004, fuga: 0.003, cap: 0.10 },
   START_POS: [4, 9],         // linee di "a-voi"
   TIMER: { fioretto: 8, spada: 10, sciabola: 6 },   // secondi per scelta
   PRESSURE: {
@@ -83,3 +89,10 @@ import { rndStream } from './rng.js';
 export const rnd = rndStream;   // gameplay: stream con seed ('bout' in pedana, 'gen' altrove)
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const pick = a => a[(rnd() * a.length) | 0];
+/* misura personale: allungo in caselle e fascia di distanza (0 corpo a corpo … 4 fuori misura) */
+export const reachOf = cm => { const K=BALANCE.HEIGHT; return clamp(((cm||K.base)-K.base)/K.perSquare, -K.maxReach, K.maxReach); };
+export const measureBand = (gap, cm) => clamp(Math.round(gap - 1 - reachOf(cm)), 0, 4);
+/* classe d'allungo: 1 lungo, 0 medio, -1 corto (sposta la misura di una casella) */
+export const reachKind = cm => clamp(Math.round(reachOf(cm)), -1, 1);
+/* vantaggio d'allungo di a su b, in probabilità: k per cm di differenza, con tetto */
+export const heightEdge = (a, b, k) => { const K=BALANCE.HEIGHT; return clamp(((a||K.base)-(b||K.base))*k, -K.cap, K.cap); };

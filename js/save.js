@@ -1,19 +1,19 @@
 /* ============================================================
    === SAVE ===  persistenza localStorage, uno slot per arma
    ============================================================ */
-import { BALANCE } from './balance.js';
+import { BALANCE, clamp } from './balance.js';
 import { G, emptyArchive } from './state.js';
 
 const PREFIX='minifencing.save.';
 const LEGACY_PREFIX='toccata.save.';   // pre-rebrand: migrata al primo accesso (copia-verifica), poi rimossa
-const VERSION=7;   // v7: nuovo albero della Scuola (vecchi perk rimborsati) · v6: season · v5: endless+daily · v4: aimem+profile · v3: counters+seedLog · v2: pts/perks/lessons/trainPassed (da v1)
+const VERSION=7;   // v7: nuovo albero della Scuola (vecchi perk rimborsati), statura (height, facoltativa: default 178) · v6: season · v5: endless+daily · v4: aimem+profile · v3: counters+seedLog · v2: pts/perks/lessons/trainPassed (da v1)
 const SLOT_WEAPONS=['fioretto','spada','sciabola'];
 
 export function saveGame(){
   if(!G.weapon) return;
   const s={
     version:VERSION, name:G.name, weapon:G.weapon,
-    stats:G.stats, pts:G.pts, perks:G.perks, stili:G.stili, refundNote:G.refundNote, lessons:G.lessons,
+    stats:G.stats, height:G.height, pts:G.pts, perks:G.perks, stili:G.stili, refundNote:G.refundNote, lessons:G.lessons,
     trainPassed:G.trainPassed, trainBest:G.trainBest,
     wins:G.wins, losses:G.losses, titles:G.titles, tier:G.tier,
     circuit:G.circuit, tourn:G.tourn, rival:G.rival, elite:G.elite,
@@ -31,6 +31,7 @@ export function loadGame(weapon){
   const s=readSave(weapon); if(!s) return false;
   G.weapon=weapon; G.name=s.name;
   G.stats=s.stats;
+  G.height=Number.isFinite(s.height)?clamp(s.height,BALANCE.HEIGHT.min,BALANCE.HEIGHT.max):BALANCE.HEIGHT.base;   // statura (assente nei save precedenti)
   G.pts = s.pts!=null ? s.pts : (s.pendingPts||0);          // v1: i punti in sospeso diventano portafoglio
   G.perks = s.perks||{};
   G.stili = Array.isArray(s.stili)?s.stili.filter(id=>G.perks[id]):[];

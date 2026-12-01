@@ -1,7 +1,7 @@
 /* ============================================================
    === UI: schermate, refresh, DOM dinamico ===
    ============================================================ */
-import { BALANCE } from './balance.js';
+import { BALANCE, reachKind } from './balance.js';
 import { ACTS, ACT_INFO, WEAPONS } from './data.js';
 import { ARCH } from './archetypes.js';
 import { G, archUnlocked } from './state.js';
@@ -11,7 +11,7 @@ import { openSchool } from './school.js';
 import { drawBust, fnt } from './sprites.js';
 import { drawHub, drawPodium, lowres, backdrop } from './scenes.js';
 import { drawHero, silLook } from './pixel.js';
-import { validActs, distLbl, gapToDist } from './combat.js';
+import { validActs, distLbl, distOf } from './combat.js';
 import { t } from './i18n/index.js';
 import { readSave, loadGame, saveGame } from './save.js';
 import { music } from './audio.js';
@@ -104,6 +104,7 @@ export function renderScout(){
   if(!b||b.lesson){ p.hidden=true; return; }
   const id=b.arch.id, rec=G.archive[id];
   let html='<b style="color:var(--brass)">📓 '+b.arch.nome+'</b><br>';
+  if(b.h) html+='<span class="small">'+t('scout.height',{cm:b.h[1],k:t('reach.'+reachKind(b.h[1])),me:b.h[0]})+'</span><br>';
   if(rec&&archUnlocked(id)){
     const tot=Object.values(rec.counts).reduce((s,v)=>s+v,0)||1;
     const top=Object.entries(rec.counts).sort((x,y)=>y[1]-x[1]).slice(0,3);
@@ -117,8 +118,9 @@ export function renderScout(){
 export function refreshBoutUI(){
   const b=G.bout; if(!b)return;
   document.getElementById('btnScout').style.display=b.lesson?'none':'';
-  const gap=b.pos[1]-b.pos[0], d=gapToDist(gap);
-  document.getElementById('distLbl').textContent=t('bout.dist',{d:distLbl(d).toUpperCase(),n:d,pos:b.pos[0]});
+  const d=distOf(0,b), dO=distOf(1,b);   // misure personali: con stature diverse possono non coincidere
+  document.getElementById('distLbl').textContent= d===dO ? t('bout.dist',{d:distLbl(d).toUpperCase(),n:d,pos:b.pos[0]})
+    : t('bout.dist2',{a:distLbl(d).toUpperCase(),b:distLbl(dO).toUpperCase(),pos:b.pos[0]});
   const valid=validActs(0), choosing=b.phase==='choose';
   for(const a of ACTS){ const id=ACT_INFO[a].btn; if(!id)continue;
     const el=document.getElementById(id);

@@ -4,7 +4,7 @@
 import { BALANCE, rnd, pick } from './balance.js';
 import { ARCH } from './archetypes.js';
 import { G } from './state.js';
-import { gapToDist, validActs } from './combat.js';
+import { distOf, validActs } from './combat.js';
 import { modelBlend, ghostWeights, ghostCtxKey } from './aimodel.js';
 
 export function oppStats(opp){ // statistiche IA scalate da difficoltà
@@ -20,7 +20,8 @@ export function aiChoose(){
   const last=b.lastActs[0].slice(-6), all=b.lastActs[0];
   const atAll=all.filter(a=>a==='AT').length;
   const ctx={
-    dist:gapToDist(gap), prio:b.prio,
+    dist:distOf(1,b), prio:b.prio,               // la SUA misura (dipende dalla sua statura)
+    taller:(b.h?b.h[1]-b.h[0]:0),                 // cm in più (o in meno) del giocatore
     iMissed:b.missed[1], myPress:b.pressure[1],
     pisteLow: b.pos[1] >= (b.piste||BALANCE.PISTE)-3,
     heFeints: last.filter(a=>a==='FA').length>=2,
@@ -53,6 +54,14 @@ export function aiChoose(){
     if(ctx.heFeints&&ctx.dist<=2){ w.PR=(w.PR||0)*0.7; w.KT=(w.KT||0)*0.4; }
     // contro chi lega sempre il ferro: attacco sulla preparazione; parata, arresto e controtempo ci cascano
     if(ctx.heBinds&&ctx.dist<=2){ w.AT=(w.AT||0)+3; w.PR=(w.PR||0)*0.6; w.CT=(w.CT||0)*0.4; w.KT=(w.KT||0)*0.4; }
+  }
+  // misura per altezza: con stature diverse le due misure non coincidono
+  if(!b.arch.ghost&&b.h&&b.h[0]!==b.h[1]){
+    const his=distOf(0,b), mine=ctx.dist;
+    if(mine<his&&mine>=2&&mine<=3){ w.AT=(w.AT||0)+2; w.CT=(w.CT||0)+1; w.SF=(w.SF||0)*0.5; }   // io arrivo, lui no: colpisci da lontano
+    else if(mine>his){ if(ctx.taller<0) w.SF=(w.SF||0)+2; else w.SB=(w.SB||0)+2; }             // lui arriva, io no: il basso accorcia, il lungo allunga
+    if(ctx.taller>=8&&mine<=1){ w.SB=(w.SB||0)+2; w.CT=(w.CT||0)+1; }                            // il lungo, troppo vicino, ritrova la distanza
+    if(ctx.taller<=-8&&mine<=1){ w.AT=(w.AT||0)+1; w.FA=(w.FA||0)+1; w.SB=(w.SB||0)*0.6; }        // il basso, da vicino, è a casa
   }
   // esposto? punisci (regola tattica, non adattamento)
   if(b.exposed[0]){ w.AT=(w.AT||0)+4; w.PR=(w.PR||0)+2; }

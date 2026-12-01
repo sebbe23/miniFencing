@@ -16,13 +16,14 @@
    Fairness: i tell restano veritieri (a valle della scelta);
    nessuna inflazione di stat. Tutte le manopole in balance.js.
    ============================================================ */
-import { BALANCE, rnd, clamp } from './balance.js';
+import { BALANCE, rnd, clamp, measureBand } from './balance.js';
 import { MATRIX, cellFor, flipCode, ACTS } from './data.js';
 import { G } from './state.js';
 import { on } from './events.js';
 import { bonus } from './perks.js';
 
-const distOf=b=>clamp(b.pos[1]-b.pos[0]-1,0,4);
+// misura personale del lato s (0 = giocatore): con le stature diverse, ognuno ha la sua
+const distOf=(b,s=0)=>measureBand(b.pos[1]-b.pos[0], b.h?b.h[s]:null);
 const bandOf=p=>p>=70?'h':p>=40?'m':'l';
 const lastOf=arr=>arr.length?arr[arr.length-1]:'-';
 const sum=o=>{ let s=0; for(const k in o) s+=o[k]; return s; };
@@ -36,7 +37,7 @@ export function coarseKeyOf(b){ return distOf(b)+'|'+(b.prio===null?'n':b.prio);
 /* stesso contesto ma dal punto di vista del lato 1 (per il fantasma) */
 export function ghostCtxKey(b){
   const pr=b.prio===null?'n':(b.prio===1?0:1);
-  return distOf(b)+'|'+pr+'|'+bandOf(b.pressure[1])+'|'+lastOf(b.lastActs[1]);
+  return distOf(b,1)+'|'+pr+'|'+bandOf(b.pressure[1])+'|'+lastOf(b.lastActs[1]);
 }
 
 /* ---------- modello per assalto ---------- */

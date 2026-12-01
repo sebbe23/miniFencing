@@ -10,6 +10,7 @@ export function emptyArchive(){
 export const G = {
   screen:'title', weapon:null, name:'Tiratore',
   stats:{vel:3,tec:3,rif:3,con:3},
+  height:178,                  // statura in cm (Personalizza): decide l'allungo e la misura personale
   pts:0,                       // punti allenamento (portafoglio: vittorie, lezioni, riflessi)
   perks:{},                    // {nodeId:true} — nodi presi nell'albero della Scuola
   stili:[],                    // Stili portati in pedana (1, o 2 con un ramo completo)
@@ -43,7 +44,7 @@ export const G = {
 };
 export function resetCareer(weapon,name){
   G.weapon=weapon; G.name=name;
-  G.stats={vel:3,tec:3,rif:3,con:3}; G.pts=0;
+  G.stats={vel:3,tec:3,rif:3,con:3}; G.pts=0; G.height=BALANCE.HEIGHT.base;
   G.perks={}; G.stili=[]; G.refundNote=0; G.lessons={}; G.trainPassed=false; G.trainBest=0;
   G.wins=0; G.losses=0; G.titles=0; G.tier=0;
   G.circuit=0; G.tourn=0; G.rival=null; G.elite=false;

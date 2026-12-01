@@ -1,10 +1,12 @@
 /* ============================================================
    === CUSTOMIZE ===  aspetto del tiratore e titoli onorifici
-   Solo estetica, nessun bonus. La DISPONIBILITÀ è sempre
+   Solo estetica, nessun bonus (eccetto la statura, che è un
+   compromesso di misura e non un bonus). La DISPONIBILITÀ è sempre
    derivata dai contatori di carriera, mai salvata; si salva
    solo la scelta (G.appearance).
    ============================================================ */
 import { G } from './state.js';
+import { BALANCE, clamp, reachKind } from './balance.js';
 import { WEAPONS } from './data.js';
 import { drawHero, fnt } from './sprites.js';
 import { lowres, backdrop } from './scenes.js';
@@ -75,8 +77,8 @@ export function currentTitle(){
 function drawPreview(){
   const c=lowres('cvCustom',(x,w,h)=>{
     backdrop(x,'palestra',false,48,w,h);
-    drawHero(x,52,94,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'rest'});
-    drawHero(x,122,94,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'lunge'});
+    drawHero(x,52,94,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'rest',cm:G.height});
+    drawHero(x,122,94,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:'lunge',cm:G.height});
   });
   if(!c) return;
   const t=currentTitle();
@@ -107,6 +109,19 @@ export function openCustomize(){
     if(lockedTxt.length){ const s=document.createElement('div'); s.className='small'; s.innerHTML=lockedTxt.join('<br>'); card.appendChild(s); }
     body.appendChild(card);
   }
+  /* statura: decide l'allungo e quindi la misura personale (non è estetica: nessuna statura è migliore) */
+  { const K=BALANCE.HEIGHT, locked=!!G.bracket;
+    const hc=document.createElement('div'); hc.className='card';
+    hc.innerHTML='<h3>'+t('cust.heightHead')+'</h3>';
+    const lbl=document.createElement('div'); lbl.id='cusHeightLbl';
+    const txt=()=>t('cust.heightTxt',{cm:G.height,k:t('reach.'+reachKind(G.height))});
+    lbl.textContent=txt();
+    const r=document.createElement('input'); r.type='range'; r.id='cusHeight'; r.min=K.min; r.max=K.max; r.step=1; r.value=G.height||K.base;
+    r.style.width='100%'; r.disabled=locked; r.setAttribute('aria-label',t('cust.heightHead'));
+    r.oninput=()=>{ G.height=clamp(+r.value,K.min,K.max); lbl.textContent=txt(); drawPreview(); };
+    r.onchange=()=>{ saveGame(); sfx.tick(); };
+    const help=document.createElement('div'); help.className='small'; help.textContent=locked?t('cust.heightLocked'):t('cust.heightHelp');
+    hc.append(lbl,r,help); body.appendChild(hc); }
   /* titoli onorifici */
   const card=document.createElement('div'); card.className='card';
   card.innerHTML='<h3>'+t('cust.honorHead')+'</h3>';

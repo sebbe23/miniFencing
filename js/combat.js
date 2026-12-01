@@ -1,7 +1,7 @@
 /* ============================================================
    === COMBAT ===  assalto, turni simultanei, convenzione
    ============================================================ */
-import { BALANCE, rnd, clamp } from './balance.js';
+import { BALANCE, rnd, clamp, measureBand, heightEdge } from './balance.js';
 import { seedStream, useStream, newSeed } from './rng.js';
 import { emit } from './events.js';
 import { ACT_INFO, WEAPONS, cellFor, flipCode } from './data.js';
@@ -22,7 +22,17 @@ import { bonus, pressTakenMul, pressDealtMul, breatheAmount, breatheCount,
 import { t } from './i18n/index.js';
 
 export function distLbl(d){ return t('dist.'+d); }
-export function gapToDist(g){ return clamp(g-1,0,4); }
+export function gapToDist(g){ return clamp(g-1,0,4); }   // fascia di chi ha l'allungo medio (178 cm)
+/* misura personale del lato s: la distanza è una sola, la misura dipende dall'allungo di chi tira */
+export function distOf(s,b=G.bout){ return measureBand(b.pos[1]-b.pos[0], b.h?b.h[s]:null); }
+/* statura dell'avversario: tipica dell'archetipo ± qualche cm, deterministica dal seed dell'assalto */
+export function oppHeight(opp,a,seed){
+  const K=BALANCE.HEIGHT;
+  if(opp.cm) return opp.cm;                       // fantasma / incontri con statura fissata
+  if(opp.arch==='spe'||(a&&(a.cm===null||a.ghost))) return G.height||K.base;   // Lo Specchio / fantasma: la tua statura
+  const base=(a&&a.cm)||K.base, v=((seed>>>5)%(2*K.vary+1))-K.vary;
+  return clamp(base+v,K.min-5,K.max+5);
+}
 
 export function newBout(opp){
   const a=opp.archObj||ARCH[opp.arch];   // archObj: fantasma (F7) o archetipo sintetico
@@ -31,6 +41,7 @@ export function newBout(opp){
     opp, arch:a, oppStats:oppStats(opp), seed,
     model:newModel(a,carryFor(opp,a)),   // modello dell'avversario (F3)
     weapon:G.weapon, conv:WEAPONS[G.weapon].conv,
+    h:[G.height||BALANCE.HEIGHT.base, oppHeight(opp,a,seed)],   // stature in cm: misura personale
     touches:opp.touches||BALANCE.TOUCHES,
     piste:BALANCE.PISTE, muts:opp.muts?opp.muts.slice():[],
     startPos:BALANCE.START_POS.slice(),
@@ -69,7 +80,7 @@ export function statOf(side,k){ return side===0?G.stats[k]:G.bout.oppStats[k]; }
 
 /* ---------- fase di scelta ---------- */
 export function validActs(side){
-  const b=G.bout, gap=b.pos[1]-b.pos[0], d=gapToDist(gap);
+  const b=G.bout, d=distOf(side,b);
   const v=new Set(['PR','CT','SB','BR']);
   if(d>=1) v.add('SF');
   if(d>=1&&d<=2){ v.add('AT'); v.add('FA'); v.add('PF'); v.add('KT'); v.add('RM'); }
@@ -139,8 +150,10 @@ export function resolveTurn(aL,aR){
   const ev={touch:[false,false],off:[false,false],annul:false,penalty:null,txt:'',prio:b.prio,moves:[0,0]};
   const wasExposed=b.exposed.slice(); b.exposed=[false,false];
   const wasMissed=b.missed.slice();  b.missed=[false,false];
-  const gap0=b.pos[1]-b.pos[0], d0=gapToDist(gap0);
-  const S = b.lesson ? {att:0,par:0,ct:0,finta:0,ferro:0} : situ(b,aL,d0);   // passive di situazione (giocatore)
+  const dS=[distOf(0,b),distOf(1,b)];   // misura personale di ognuno, prima del movimento
+  /* vantaggio d'allungo del lato s sull'altro (k: ct/reach/fuga in BALANCE.HEIGHT); il più basso usa −edge */
+  const hEdge=(s,k)=> b.h&&!b.lesson ? heightEdge(b.h[s],b.h[1-s],BALANCE.HEIGHT[k]) : 0;
+  const S = b.lesson ? {att:0,par:0,ct:0,finta:0,ferro:0} : situ(b,aL,dS[0]);   // passive di situazione (giocatore)
   const pk = b.pk || (b.pk={});
 
   /* 1 — movimento: i passi si applicano sempre */
@@ -163,9 +176,9 @@ export function resolveTurn(aL,aR){
   } else if(wasExposed[1]&&offAtt.includes(aL)&&!['SB','PR'].includes(aR)){
     if(aR==='RM'&&wasMissed[1]){ code='punishVsRemise_L'; } else { special='punish_L'; }
   } else if(wasExposed[0]&&offAtt.includes(aR)&&aL==='SB'){
-    special = (rnd()<P.fugaEsposto+statOf(0,'rif')*P.fugaRif+bonus('esposto'))?'escape_L':'punish_R';
+    special = (rnd()<P.fugaEsposto+statOf(0,'rif')*P.fugaRif+bonus('esposto')+hEdge(1,'fuga'))?'escape_L':'punish_R';
   } else if(wasExposed[1]&&offAtt.includes(aL)&&aR==='SB'){
-    special = (rnd()<P.fugaEsposto+statOf(1,'rif')*P.fugaRif-(pk.cr?0.15:0))?'escape_R':'punish_L';
+    special = (rnd()<P.fugaEsposto+statOf(1,'rif')*P.fugaRif-(pk.cr?0.15:0)+hEdge(0,'fuga'))?'escape_R':'punish_L';
   } else if(wasExposed[0]&&offAtt.includes(aR)&&aL==='PR'){
     special = (rnd()<P.parataEsposto+statOf(0,'rif')*P.parataRif+bonus('esposto'))?'parryback_L':'punish_R';
   } else if(wasExposed[1]&&offAtt.includes(aL)&&aR==='PR'){
@@ -197,8 +210,8 @@ export function resolveTurn(aL,aR){
       // _R = cella vinta dall'avversario se riesce: il tuo attacco (S.att) la rende più difficile
       case 'C:parata_R':{ let p=P.parataVsAtt+statOf(1,'rif')*P.parataRif-S.att; if(b.weapon==='fioretto')p+=0.05; return roll()<p?'R*':'L'; }
       case 'C:parata_L':{ let p=P.parataVsAtt+statOf(0,'rif')*P.parataRif+bonus('parata')+S.par; if(b.weapon==='fioretto')p+=0.05; return roll()<p?'L*':'R'; }
-      case 'C:ct_R':{ let p=P.ctVsAtt+statOf(1,'rif')*P.ctRif+(b.weapon==='spada'?P.ctSpadaBonus:0)-S.att; return roll()<p?'R':'L'; }
-      case 'C:ct_L':{ let p=P.ctVsAtt+statOf(0,'rif')*P.ctRif+bonus('ct')+S.ct+(b.weapon==='spada'?P.ctSpadaBonus:0); return roll()<p?'L':'R'; }
+      case 'C:ct_R':{ let p=P.ctVsAtt+statOf(1,'rif')*P.ctRif+(b.weapon==='spada'?P.ctSpadaBonus:0)-S.att+hEdge(1,'ct'); return roll()<p?'R':'L'; }
+      case 'C:ct_L':{ let p=P.ctVsAtt+statOf(0,'rif')*P.ctRif+bonus('ct')+S.ct+(b.weapon==='spada'?P.ctSpadaBonus:0)+hEdge(0,'ct'); return roll()<p?'L':'R'; }
       case 'C:finta_L':{ let p=P.fintaVsParata+statOf(0,'tec')*P.fintaTec-statOf(1,'rif')*P.fintaDifRif+bonus('finta')+S.finta+S.att+(b.weapon==='fioretto'?0.05:0); return roll()<p?'L~':'R*'; }
       case 'C:finta_R':{ let p=P.fintaVsParata+statOf(1,'tec')*P.fintaTec-statOf(0,'rif')*P.fintaDifRif-S.par+(b.weapon==='fioretto'?0.05:0); return roll()<p?'R~':'L*'; }
       case 'C:ferro_R':{ let p=P.ferroVsFinta+statOf(1,'rif')*P.ferroRif-S.att; return roll()<p?'R':'L'; }
@@ -215,21 +228,21 @@ export function resolveTurn(aL,aR){
 
   /* 4b — attacco contro passo indietro a misura stretta: l'affondo copre il passo
      (la «rottura di misura» funziona solo da misura d'allungo in su) */
-  if(!special&&!b.lesson&&d0<=1){
-    const reach=s=>rnd()<P.reachStretta+statOf(s,'vel')*P.reachVel+(s===0?bonus('reach'):0);
-    if(code==='MISS'&&['AT','FA','PF'].includes(aL)&&aR==='SB'&&reach(0)) code='L';
-    else if(code==='MISS_R'&&['AT','FA','PF'].includes(aR)&&aL==='SB'&&!on('G3')&&reach(1)) code='R';   // «Rottura»: il tuo passo indietro rompe sempre
+  if(!special&&!b.lesson){
+    const reach=s=>rnd()<P.reachStretta+statOf(s,'vel')*P.reachVel+(s===0?bonus('reach'):0)+hEdge(s,'reach');
+    if(code==='MISS'&&dS[0]<=1&&['AT','FA','PF'].includes(aL)&&aR==='SB'&&reach(0)) code='L';
+    else if(code==='MISS_R'&&dS[1]<=1&&['AT','FA','PF'].includes(aR)&&aL==='SB'&&!on('G3')&&reach(1)) code='R';   // «Rottura»: il tuo passo indietro rompe sempre
   }
   /* «Passo-affondo»: dopo il tuo passo avanti su cui lui ha arretrato, il tuo attacco non va a vuoto netto */
   if(!special&&!b.lesson&&pk.pa&&code==='MISS'&&['AT','FA'].includes(aL)&&rnd()<0.55) code='L';
 
   /* 5 — frecciata / marcia da misura 3 */
-  if((code==='L'||code==='D:I')&&['AT'].includes(aL)&&d0===3&&!special){
+  if((code==='L'||code==='D:I')&&['AT'].includes(aL)&&dS[0]===3&&!special){
     if(b.weapon==='sciabola'){
-      if(rnd()>=P.flecheBase+statOf(0,'vel')*P.flecheVel+bonus('fleche')+flecheSitu(d0)){ code='MISS'; tag='frecciata'; } else tag='frecciata';
+      if(rnd()>=P.flecheBase+statOf(0,'vel')*P.flecheVel+bonus('fleche')+flecheSitu(dS[0])){ code='MISS'; tag='frecciata'; } else tag='frecciata';
     } else { ev.moves[0]+=1; tag='marcia'; }
   }
-  if((code==='R'||code==='D:I')&&['AT'].includes(aR)&&d0===3&&!special){
+  if((code==='R'||code==='D:I')&&['AT'].includes(aR)&&dS[1]===3&&!special){
     if(b.weapon==='sciabola'){
       if(rnd()>=P.flecheBase+statOf(1,'vel')*P.flecheVel){ code='MISS_R'; tag='frecciata'; } else tag='frecciata';
     } else { ev.moves[1]-=1; tag='marcia'; }
@@ -411,10 +424,10 @@ export function resolveTurn(aL,aR){
   const offLamp=b.weapon!=='sciabola';   // in sciabola non esiste la lampada bianca
   b.lamps=[ev.touch[0]?'hit':(ev.off[0]&&offLamp)?'off':null, ev.touch[1]?'hit':(ev.off[1]&&offLamp)?'off':null];
   if(b.log) b.log.push({aL,aR,tL:ev.touch[0],tR:ev.touch[1]});
-  emit('turn:resolved',{aL,aR,ev,dist:d0,ctxKey,spar:!!b.opp.spar,lesson:!!b.lesson});
+  emit('turn:resolved',{aL,aR,ev,dist:dS[0],ctxKey,spar:!!b.opp.spar,lesson:!!b.lesson});
 
   /* 10 — animazione e verdetto */
-  b.anim={type:'clash',aL,aR,ev,t0:performance.now(),dur:950,from:posFrom,to:posTo};
+  b.anim={type:'clash',aL,aR,ev,t0:performance.now(),dur:950,from:posFrom,to:posTo,dS};
   b.tellOn=false;
   saveGame(); // persiste le osservazioni dell'archivio anche a metà assalto
   setTimeout(()=>{ if(!G.bout) return;

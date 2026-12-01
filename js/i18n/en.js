@@ -87,6 +87,8 @@ export const EN={
 
   /* --- bout labels --- */
   'bout.dist':p=>'Distance: '+p.d+' ('+p.n+') · piste behind: '+p.pos,
+  'bout.dist2':p=>'You: '+p.a+' · Opponent: '+p.b+' · piste behind: '+p.pos,
+  'reach.1':'long','reach.0':'average','reach.-1':'short',
   'bout.pressure':'PRESSURE',
   'bout.matchpoint':'● MATCH POINT ●',
   'bout.prio':'PRIORITY',
@@ -391,6 +393,7 @@ export const EN={
   'archv.obs':p=>p.weapon+' · observations: '+p.n+' / '+p.tot,
   'archv.keepObserving':'Fence more tempi against them to fill in the card.',
   'archv.back':'← Salle',
+  'scout.height':p=>'📏 '+p.cm+' cm · '+p.k+' reach (you: '+p.me+' cm)',
   'scout.obs':p=>'Observations: '+p.n+' / '+p.tot+' — keep studying their tempi.',
 
   /* --- sparring --- */
@@ -453,6 +456,10 @@ export const EN={
   'cust.desc':'Unlocked by winning tournaments and feats. Cosmetic only: on the piste, fencing decides.',
   'cust.back':'← Profile',
   'cust.honorHead':'Honorific title',
+  'cust.heightHead':'Height',
+  'cust.heightTxt':p=>p.cm+' cm · '+p.k+' reach',
+  'cust.heightHelp':'Taller: your lunging measure starts farther away and your stop-hit lands first, but up close you are cramped sooner. Shorter: the opposite. No height is best; it changes how you fence.',
+  'cust.heightLocked':'Locked while a tournament is in progress.',
   'cust.tipo.suit':'Jacket','cust.tipo.mask':'Mask','cust.tipo.blade':'Blade',
   'cust.tipo.glove':'Glove','cust.tipo.deco':'Trim',
   'cust.suit_classica':'Classic jacket','cust.suit_blu':'Salle blue jacket','cust.suit_notte':'Night jacket',

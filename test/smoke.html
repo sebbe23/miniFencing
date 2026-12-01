@@ -282,6 +282,20 @@ try{
   G.bout.pos=[4,6]; // gap 2 → dist 1: misura stretta
   const v2=combat.validActs(0);
   ok('misura stretta: AT/FA/PF/RM validi', v2.has('AT')&&v2.has('FA')&&v2.has('PF')&&v2.has('RM'));
+  // misura per altezza: la distanza è una, la misura dipende dall'allungo di chi tira
+  G.bout={pos:[4,8],breathe:[2,2],h:[178,195]};   // gap 4
+  ok('altezza: a 4 caselle il 195 cm è in misura d\'allungo, il 178 in marcia', combat.distOf(1)===2&&combat.distOf(0)===3);
+  ok('altezza: chi è in marcia ha solo l\'attacco in marcia, il lungo ha tutto', !combat.validActs(0).has('FA')&&combat.validActs(1).has('FA')&&combat.validActs(1).has('KT'));
+  G.bout.pos=[4,6]; G.bout.h=[166,195];             // gap 2
+  ok('altezza: a 2 caselle il lungo è in corpo a corpo, il basso in allungo', combat.distOf(1)===0&&combat.distOf(0)===2&&!combat.validActs(1).has('FA')&&combat.validActs(0).has('FA'));
+  G.bout.h=[178,178];
+  ok('altezza: stature uguali = fasce di sempre', [1,2,3,4,5,6].every(g=>{ G.bout.pos=[4,4+g]; return combat.distOf(0)===combat.gapToDist(g)&&combat.distOf(1)===combat.gapToDist(g); }));
+  G.bout.h=[188,169];
+  ok('altezza: soglie 189/168 (188 e 169 restano medi)', [1,2,3,4,5].every(g=>{ G.bout.pos=[4,4+g]; return combat.distOf(0)===combat.gapToDist(g)&&combat.distOf(1)===combat.gapToDist(g); }));
+  { const B=await import('../js/balance.js');
+    ok('altezza: vantaggio percentuale con tetto ±10%', Math.abs(B.heightEdge(195,175,0.003)-0.06)<1e-9 && B.heightEdge(200,150,0.004)===0.10 && B.heightEdge(160,200,0.003)===-0.10);
+    ok('altezza: statura avversario tipica ± 4 cm, deterministica', [1,77,12345].every(sd=>{ const h=combat.oppHeight({arch:'mur'},ARCH.mur,sd); return h>=191&&h<=199&&h===combat.oppHeight({arch:'mur'},ARCH.mur,sd); })
+       && combat.oppHeight({arch:'spe'},ARCH.spe,5)===G.height); }
   G.bout=null;
   ok('oppStats scala con diff', ai.oppStats({arch:'agg',diff:2}).vel===Math.round(5+2*0.9));
   ok('gapToDist clamp', combat.gapToDist(1)===0&&combat.gapToDist(9)===4);
@@ -755,7 +769,9 @@ try{
   ok('profilo: palmarès, record e titolo', G.screen==='scrStats' && document.getElementById('stBody').innerHTML.includes('Rivale Test')
      && document.getElementById('stBody').innerHTML.includes('Serie migliore') && document.getElementById('stTitle').textContent.includes('Campione Regionale'));
   cust.openCustomize();
-  ok('personalizza: gruppi, swatch e selezione', G.screen==='scrCustom' && document.querySelectorAll('#cusBody .card').length===6
+  ok('personalizza: statura con cursore 160–200 e allungo', !!document.getElementById('cusHeight') && document.getElementById('cusHeight').min==='160'
+     && document.getElementById('cusHeight').max==='200' && document.getElementById('cusHeightLbl').textContent.includes(G.height+' cm'));
+  ok('personalizza: gruppi, swatch e selezione', G.screen==='scrCustom' && document.querySelectorAll('#cusBody .card').length===7
      && document.querySelectorAll('#cusBody .swatch').length>=17 && document.querySelector('#cusBody .swatch.sel')!==null);
   const lockedSw=[...document.querySelectorAll('#cusBody .swatch:disabled')];
   ok('swatch bloccati per requisiti mancanti', lockedSw.length>=3);

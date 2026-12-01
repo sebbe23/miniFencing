@@ -198,9 +198,15 @@ function ik(ax,ay,bx,by,l1,l2,pick){
 }
 
 /* ---------- disegno del personaggio ---------- */
+const HS_KEYS=['ff','bf','hx','hy','bx','by','hipX'];
+/* fattore di statura da centimetri (178 cm = 1): esagerato ×1.5 perché si legga a 240×160 */
+export const hsOf=cm=>1+((cm||178)-178)/178*1.5;
 function drawChar(R,f,gt,gy,look){
   const ch=f.ch, d=f.dir, B=ch.build, Ly=f.ly; Ly.clear(); let p=f.pose(gt); if(f.mod){ p=Object.assign({},p); f.mod(p); }
-  const RR=ch.R, RB=ch.Rb, hs=B.h;
+  // f.hs = statura del tiratore (misura per altezza): sostituisce l'altezza dello stile e allunga
+  // in proporzione piedi e braccia della posa (l'affondo di chi è alto arriva più lontano)
+  if(f.hs&&f.hs!==1){ const k=f.hs; p=Object.assign({},p); for(const q of HS_KEYS) p[q]*=k; }
+  const RR=ch.R, RB=ch.Rb, hs=f.hs||B.h;
   const ox=f.base+d*p.rx, oy=gy;
   const S=(x,y)=>[ox+d*x, oy+y];
   // scheletro (locale)
@@ -439,7 +445,7 @@ export function drawHero(c,x,gy,dir,o){
   const ch=charFor(o.pal,o.style,o.weapon);
   const R=_sr||(_sr=new Raster()); R.clear();
   const f=_sf||(_sf=new Fencer(ch,120,1));
-  f.ch=ch; f.dir=dir; f.base=120; f.tail=null; f.prevBlade=null; f.bend=0; f.white=0; f.sil=o.look&&o.look.solid?Infinity:0; f.mod=o.mod||null;
+  f.ch=ch; f.dir=dir; f.base=120; f.tail=null; f.prevBlade=null; f.bend=0; f.white=0; f.sil=o.look&&o.look.solid?Infinity:0; f.mod=o.mod||null; f.hs=o.cm?hsOf(o.cm):0;
   const pose=o.pose||'guard';
   f.hold(o.p||STILL[pose]||G0); f.idleOn=pose==='guard';
   f.expr=o.expr||STILL_EXPR[pose]||ch.brow; f.maskOff=o.bare!=null?o.bare:!!STILL_BARE[pose]; f.maskHand=false;

@@ -88,6 +88,8 @@ export const IT={
 
   /* --- pedana: etichette --- */
   'bout.dist':p=>'Distanza: '+p.d+' ('+p.n+') · pedana dietro: '+p.pos,
+  'bout.dist2':p=>'Tu: '+p.a+' · Avversario: '+p.b+' · pedana dietro: '+p.pos,
+  'reach.1':'lungo','reach.0':'medio','reach.-1':'corto',
   'bout.pressure':'PRESSIONE',
   'bout.matchpoint':'● MATCH POINT ●',
   'bout.prio':'PRIORITÀ',
@@ -392,6 +394,7 @@ export const IT={
   'archv.obs':p=>p.weapon+' · osservazioni: '+p.n+' / '+p.tot,
   'archv.keepObserving':'Tira altri tempi contro di lui per compilare la scheda.',
   'archv.back':"← Sala d'armi",
+  'scout.height':p=>'📏 '+p.cm+' cm · allungo '+p.k+' (tu: '+p.me+' cm)',
   'scout.obs':p=>'Osservazioni: '+p.n+' / '+p.tot+' — continua a studiare i suoi tempi.',
 
   /* --- sparring --- */
@@ -454,6 +457,10 @@ export const IT={
   'cust.desc':'Si sblocca vincendo tornei e imprese. Solo estetica: in pedana conta la scherma.',
   'cust.back':'← Profilo',
   'cust.honorHead':'Titolo onorifico',
+  'cust.heightHead':'Statura',
+  'cust.heightTxt':p=>p.cm+' cm · allungo '+p.k,
+  'cust.heightHelp':'Più alto: la tua misura d’allungo comincia più lontano e il tuo arresto arriva prima, ma da vicino sei in corpo a corpo prima dell’altro. Più basso: il contrario. Nessuna statura è migliore, cambia il modo di tirare.',
+  'cust.heightLocked':'Non si cambia a torneo in corso.',
   'cust.tipo.suit':'Divisa','cust.tipo.mask':'Maschera','cust.tipo.blade':'Lama',
   'cust.tipo.glove':'Guanto','cust.tipo.deco':'Decorazione',
   'cust.suit_classica':'Divisa classica','cust.suit_blu':'Divisa blu di sala','cust.suit_notte':'Divisa notturna',
