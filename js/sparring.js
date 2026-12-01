@@ -9,7 +9,8 @@ import { ARCH, OPP_NAMES } from './archetypes.js';
 import { WEAPONS } from './data.js';
 import { newBout } from './combat.js';
 import { show } from './ui.js';
-import { drawFencer } from './sprites.js';
+import { drawBust } from './sprites.js';
+import { silLook } from './pixel.js';
 import { makeGhost } from './aimodel.js';
 import { t } from './i18n/index.js';
 
@@ -50,9 +51,7 @@ export function openSparring(){
   const gcard=document.createElement('div'); gcard.className='card acard';
   const gmini=document.createElement('canvas'); gmini.width=36; gmini.height=48;
   const gmc=gmini.getContext('2d'); gmc.fillStyle='#10122a'; gmc.fillRect(0,0,36,48);
-  gmc.save(); gmc.scale(0.5,0.5);
-  drawFencer(gmc,34,92,-1, ghostReady()?ARCH.spe.pal:{suit:'#222633',trim:'#2e3344',mask:'#262b3c'},'guard',0);
-  gmc.restore();
+  drawBust(gmc,{pal:ARCH.spe.pal,style:'spe',weapon:G.weapon,look:ghostReady()?null:silLook('#2a2f48')});
   const ginfo=document.createElement('div'); ginfo.style.flex='1';
   gcard.appendChild(gmini); gcard.appendChild(ginfo);
   if(ghostReady()){
@@ -71,9 +70,7 @@ export function openSparring(){
     const card=document.createElement('div'); card.className='card acard';
     const mini=document.createElement('canvas'); mini.width=36; mini.height=48;
     const mc=mini.getContext('2d'); mc.fillStyle='#10122a'; mc.fillRect(0,0,36,48);
-    mc.save(); mc.scale(0.5,0.5);
-    drawFencer(mc,34,92,-1, beaten?a.pal:{suit:'#222633',trim:'#2e3344',mask:'#262b3c'},'guard',0);
-    mc.restore();
+    drawBust(mc,{pal:a.pal,style:id,weapon:a.arma||G.weapon,look:beaten?null:silLook('#2a2f48')});
     const info=document.createElement('div'); info.style.flex='1';
     card.appendChild(mini); card.appendChild(info);
     if(beaten){

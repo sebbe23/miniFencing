@@ -40,7 +40,7 @@
     </div>
     <button id="btnStart" class="primary" data-i18n="title.start">Entra in sala d'armi</button>
     <button id="btnQuick" data-i18n="title.quick">⚡ Subito in pedana (salta la lezione)</button>
-    <div id="appVer" class="small" style="opacity:.5;text-align:center">v0.0.2</div>
+    <div id="appVer" class="small" style="opacity:.5;text-align:center">v0.0.3</div>
   </section>
 
   <!-- ============ HUB ============ -->
@@ -148,7 +148,7 @@
         <button id="btnBoutGloss" class="ghost" style="min-height:40px;padding:4px 10px;flex:none">?</button>
         <div id="timerWrap"><span id="timerTxt">·</span></div>
       </div>
-      <canvas id="cv" width="480" height="270"></canvas>
+      <canvas id="cv" width="480" height="320"></canvas>
       <div id="verdict"><span class="vmark">▌</span><span id="verdictTxt" data-i18n="cmb.intro">In guardia. Pronti? … A voi!</span></div>
     </div>
     <div class="ctrlCol">
@@ -157,7 +157,7 @@
       <div id="moveRow">
         <button id="aSB" data-i18n-html="bout.stepBack"><span class="ico">◀</span> Passo indietro</button>
         <button id="aSF" data-i18n-html="bout.stepFwd">Passo avanti <span class="ico">▶</span></button>
-        <button id="aBR" data-i18n-html="bout.breathe">😮‍💨 Respira (<span id="brLeft">2</span>)</button>
+        <button id="aBR" data-i18n-html="bout.breathe"><span class="ico"></span>Respira (<span id="brLeft">2</span>)</button>
       </div>
       <div id="actions">
         <button id="aAT" data-i18n-html="bout.aAT"><span class="ico">➹</span>Attacco</button>
@@ -283,7 +283,7 @@
   <section id="scrStats" class="screen">
     <div><div class="eyebrow" data-i18n="prof.eyebrow">Profilo atleta</div><h2 style="font-size:18px" id="stName"></h2>
     <div class="small" id="stTitle" style="color:var(--brass)"></div></div>
-    <canvas id="cvProfile" width="480" height="120"></canvas>
+    <canvas id="cvProfile" width="480" height="180"></canvas>
     <div class="card" id="stBody"></div>
     <button id="btnCustom" data-i18n="prof.customize">🎽 Personalizza</button>
     <button id="btnStatsBack" class="ghost" data-i18n="prof.back">← Sala d'armi</button>
@@ -293,14 +293,14 @@
   <section id="scrCustom" class="screen">
     <div><div class="eyebrow" data-i18n="cust.eyebrow">Personalizza</div><h2 style="font-size:18px" data-i18n="cust.title">Il tuo stile</h2>
     <div class="small" data-i18n="cust.desc">Si sblocca vincendo tornei e imprese. Solo estetica: in pedana conta la scherma.</div></div>
-    <canvas id="cvCustom" width="480" height="140"></canvas>
+    <canvas id="cvCustom" width="480" height="200"></canvas>
     <div id="cusBody" class="menu"></div>
     <button id="btnCustomBack" class="ghost" data-i18n="cust.back">← Profilo</button>
   </section>
 
   <!-- ============ VICTORY ============ -->
   <section id="scrWin" class="screen">
-    <canvas id="cvWin" width="480" height="200"></canvas>
+    <canvas id="cvWin" width="480" height="260"></canvas>
     <div><div class="eyebrow" data-i18n="win.eyebrow">Podio</div><h2 id="winTitle" style="font-size:22px;color:var(--brass)">CAMPIONE</h2>
     <div class="small" id="winSub"></div></div>
     <button id="btnNextTier" class="primary">Continua</button>

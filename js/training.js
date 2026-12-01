@@ -2,16 +2,15 @@
    === TRAINING ===  minigioco di riflessi
    ============================================================ */
 import { BALANCE, rnd } from './balance.js';
-import { WEAPONS } from './data.js';
 import { G } from './state.js';
-import { px, drawFencer, fnt } from './sprites.js';
+import { fnt, drawHero } from './sprites.js';
+import { lowres, backdrop } from './scenes.js';
+import { playerPal } from './customize.js';
 import { saveGame } from './save.js';
 import { emit } from './events.js';
 import { t as i18nT } from './i18n/index.js';   // alias: `t` locale = G.train
 import { sfx } from './audio.js';
 
-let ctxT=null;
-function trainCtx(){ return ctxT||(ctxT=document.getElementById('cvTrain').getContext('2d')); }
 
 export function startTrain(){
   G.train={round:0,hits:0,state:'wait',t0:performance.now(),delay:1+rnd()*1.6,flash:0,msg:''};
@@ -64,17 +63,16 @@ export function tickTrain(now){
   if(t.state==='cool'&&now>t.coolUntil){ t.state='wait'; t.t0=now; t.delay=0.8+rnd()*1.8; }
 }
 export function renderTrain(now){
-  const ctxT=trainCtx();
-  ctxT.clearRect(0,0,480,220);
-  ctxT.fillStyle='#191c33'; ctxT.fillRect(0,0,480,220);
-  px(ctxT,0,190,480,30,'#22253d'); px(ctxT,0,190,480,3,'#3a4066');
   const t=G.train, up=t&&t.state==='up';
-  // il maestro: braccio alzato quando state==='up'
-  const pal={suit:'#5a4632',trim:'#d9a441',mask:'#d8d4c4'};
-  drawFencer(ctxT,300,192,-1,pal, up?'win':'guard', now/1000);
-  if(up){ ctxT.fillStyle='#ffd84d'; ctxT.font=fnt(19); ctxT.textAlign='center'; ctxT.fillText(i18nT('train.now'),300,60); }
-  drawFencer(ctxT,160,192,1,{suit:'#e8e4d8',trim:WEAPONS[G.weapon]?.col||'#7fb4ff',mask:'#d8d4c4'},
-    t&&t.flash&&now-t.flash<250?'lunge':'guard', now/1000);
-  if(t){ ctxT.fillStyle='#ece5d3'; ctxT.font=fnt(15); ctxT.textAlign='left';
-    ctxT.fillText(i18nT('train.hits',{hits:t.hits,round:t.round}),14,22); }
+  const c=lowres('cvTrain',(x,w,h)=>{
+    backdrop(x,'palestra',false,40,w,h);
+    // il maestro: lama alzata quando è il momento (state==='up')
+    drawHero(x,150,102,-1,{pal:{suit:'#5a4632',trim:'#d9a441',mask:'#d8d4c4'},style:'maestro',weapon:G.weapon,
+      pose:up?'salute':'guard',bare:true,expr:up?'effort':'calm',t:now/1000});
+    drawHero(x,80,102,1,{pal:playerPal(),style:'me',weapon:G.weapon,pose:t&&t.flash&&now-t.flash<250?'lunge':'guard',t:now/1000});
+  });
+  if(!c) return;
+  if(up){ c.fillStyle='#05060e'; c.font=fnt(21); c.textAlign='center'; c.fillText(i18nT('train.now'),302,52); c.fillStyle='#ffd84d'; c.fillText(i18nT('train.now'),300,50); }
+  if(t){ c.font=fnt(16); c.textAlign='left'; c.fillStyle='#05060e'; c.fillText(i18nT('train.hits',{hits:t.hits,round:t.round}),16,26);
+    c.fillStyle='#ece5d3'; c.fillText(i18nT('train.hits',{hits:t.hits,round:t.round}),14,24); }
 }

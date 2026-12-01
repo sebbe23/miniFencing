@@ -87,7 +87,9 @@ Vanilla ES modules, zero build, zero asset binari (font a parte): sprite e scene
 | `js/meta.js` | stato GLOBALE fra gli slot (`minifencing.meta`): trofei, ✦, negozio, settimanali, mutatori visti |
 | `js/achievements.js` / `js/weekly.js` | 37 trofei a livelli / 3 obiettivi a settimana (seed ISO) |
 | `js/shop.js` | negozio cosmetico ✦ (vetrina settimanale deterministica) |
-| `js/sprites.js` / `js/scenes.js` / `js/themes.js` | pixel art procedurale, render assalto, ambienti per circuito |
+| `js/pixel.js` | motore dei personaggi pixel art (240×160): pose a chiavi, IK, contorni, volti, stili per archetipo |
+| `js/arena.js` | render dell'assalto: pedana scorrevole, tabellone, coreografia dei tempi, sfondi dei circuiti |
+| `js/sprites.js` / `js/scenes.js` / `js/themes.js` | utilità di disegno, scene statiche (titolo, hub, podio), temi e musica per circuito |
 | `js/ui.js` | schermate e refresh DOM, toast, riepilogo, coach |
 | `js/tutorial.js` | 8 lezioni scriptate + glossario |
 | `js/training.js` / `js/sparring.js` | riflessi / rivincite + fantasma |

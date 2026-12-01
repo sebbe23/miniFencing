@@ -101,7 +101,7 @@ export const IT={
   'bout.lose':'Sconfitta… ▶',
   'bout.next':'Prossimo tempo ▶',
   'bout.abandon':'Abbandona',
-  'bout.breathe':'😮‍💨 Respira (<span id="brLeft">2</span>)',
+  'bout.breathe':'<span class="ico"></span>Respira (<span id="brLeft">2</span>)',
   'bout.stepBack':'<span class="ico">◀</span> Passo indietro',
   'bout.stepFwd':'Passo avanti <span class="ico">▶</span>',
   'bout.aAT':'<span class="ico">➹</span>Attacco',
