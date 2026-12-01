@@ -113,7 +113,8 @@ export const IT={
   'bout.aPF':'<span class="ico">⚙</span>Presa di ferro',
   'bout.aKT':'<span class="ico">⟲</span>Controtempo',
   'bout.aRM':'<span class="ico">↻</span>Remise',
-  'bout.kbd':'Tastiera: ◀▶ passi · 1 att · 2 finta · 3 parata · 4 arresto · 5 ferro · 6 remise · 7 controtempo · B respira · Invio continua',
+  'bout.aBA':'<span class="ico">↘</span>Al braccio',
+  'bout.kbd':'Tastiera: ◀▶ passi · 1 att · 2 finta · 3 parata · 4 arresto · 5 ferro · 6 remise · 7 controtempo · 8 al braccio (spada) · B respira · Invio continua',
 
   /* --- distanze --- */
   'dist.0':'corpo a corpo','dist.1':'misura stretta','dist.2':'misura d’allungo',
@@ -133,6 +134,8 @@ export const IT={
   'cmb.remiseVsRipEpee':'Remise contro risposta: colpo doppio, punto a entrambi.',
   'cmb.touchParata':p=>p.base+': parata e risposta, stoccata a '+p.who+'.',
   'cmb.touchFinta':p=>p.base+': la parata va a vuoto, stoccata a '+p.who+'.',
+  'cmb.touchBraccio':p=>p.base+': punta sul braccio armato, stoccata a '+p.who+'.',
+  'cmb.touchPiede':p=>p.base+': colpo al piede mentre carica il peso avanti, stoccata a '+p.who+'.',
   'cmb.touchFrecciata':p=>p.base+': balestra e affondo a segno, stoccata a '+p.who+'.',
   'cmb.miss':p=>p.base+': attacco a vuoto, '+p.who+' resta scoperto a misura stretta!',
   'cmb.doubleAnnul':p=>p.base+': colpo doppio sul '+p.n+' pari — si annulla, si rigioca il tempo.',
@@ -158,7 +161,7 @@ export const IT={
 
   /* --- azioni e armi --- */
   'act.AT':'attacco','act.FA':'finta e attacco','act.PR':'parata-risposta','act.CT':'arresto',
-  'act.PF':'presa di ferro','act.KT':'controtempo','act.RM':'remise','act.SF':'passo avanti','act.SB':'passo indietro',
+  'act.PF':'presa di ferro','act.KT':'controtempo','act.RM':'remise','act.BA':'colpo al braccio','act.SF':'passo avanti','act.SB':'passo indietro',
   'act.BR':'respiro','act.HS':'esitazione',
   'wpn.fioretto':'Fioretto','wpn.spada':'Spada','wpn.sciabola':'Sciabola',
   'wpn.desc.fioretto':'tronco','wpn.desc.spada':'tutto il corpo','wpn.desc.sciabola':'dalla cintura in su',
@@ -421,6 +424,7 @@ export const IT={
   'gloss.CT':'Arresto: colpisce nel tempo dell’azione composta avversaria. Spegne le finte; perde contro l’attacco semplice, il ferro e il CONTROTEMPO.',
   'gloss.PF':'Lega il ferro avversario: batte l’arresto, spesso anche chi aspetta in parata, e contende la finta. È una preparazione: l’attacco diretto nel suo tempo ha la PRIORITÀ (in spada, se cava la lama, arriva prima).',
   'gloss.KT':'Controtempo: un falso attacco che invita l’ARRESTO avversario per pararlo e rispondere. Batte l’arresto, contro l’attacco semplice è una parata preparata; la finta lo inganna e il ferro lo chiude.',
+  'gloss.BA':'Colpo al braccio (solo spada): da misura d’allungo o di marcia distendi il braccio verso l’avambraccio di chi ti viene incontro, senza affondare. Prende chi avanza, finge o respira, ferma l’attacco in marcia; contro un attacco da vicino o un arresto spesso è doppia. Perde contro ferro e controtempo. Se va a vuoto non resti scoperto.',
   'gloss.RM':'Rimessa della punta dopo un attacco andato a vuoto. Valida solo se il tuo affondo è appena fallito (tasto evidenziato).',
   'gloss.SF':'Guadagna misura e, se l’avversario non avanza, l’INIZIATIVA per il tempo successivo (priorità nelle armi convenzionali). Poi scade.',
   'gloss.SB':'Rompe la misura: da misura d’allungo gli attacchi cadono nel vuoto e chi ha affondato resta scoperto. A misura stretta l’affondo può raggiungerti comunque.',

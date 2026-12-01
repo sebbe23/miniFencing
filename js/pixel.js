@@ -384,6 +384,8 @@ function drawBareHead(Ly,ch,Hc,d,ex,hs){
 }
 
 /* controtempo: apre la linea per invitare l'arresto, para di scatto e risponde */
+/* colpo al braccio: niente affondo, il braccio si distende e la punta scende sull'avambraccio */
+ANIM.BA=[[0,P({})],[110,P({rx:-1,hip:34,hx:10,hy:6,bl:-.42}),'out','focus'],[80,P({rx:3,hip:33,ff:19,lean:.2,hx:25,hy:6,bl:.24,tilt:.04}),'back','effort'],[340,P({rx:3,hip:33,ff:19,lean:.2,hx:25,hy:6,bl:.26,tilt:.04}),'io']];
 ANIM.KT=[[0,P({})],[120,P({rx:-1,hx:14,hy:9,bl:.45,tilt:.04}),'out','sly'],[150,P({rx:-2,hx:14,hy:9,bl:.42})],
   [70,P({rx:-3,hip:34,lean:.02,hx:9,hy:-3,bl:-1.2,tilt:-.04}),'back','focus'],[90,P({rx:3,ff:21,hip:33,lean:.22,hx:24,hy:1,bl:-.02}),'out','effort'],
   [130,P({rx:4,ff:21,hip:32,lean:.24,hx:24,hy:1,bl:0}),'io']];

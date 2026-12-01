@@ -7,7 +7,14 @@ export const BALANCE = {
      una quota fissa, così l'assalto resta funzione pura di stato+azioni+seed).
      5 stoccate = 3:00 come da regolamento; a scadenza vince chi è avanti,
      in parità minuto supplementare con priorità sorteggiata */
-  CLOCK: { perTouch: 36, min: 60, perTempo: 5, stepTempo: 3, overtime: 60 },  // s per tempo: con azione di lama / solo passi
+  CLOCK: { perTouch: 36, min: 60, perTempo: 5, stepTempo: 3, overtime: 60, period: 180 },  // period: tempo da 3:00 negli assalti a 10 e 15
+  /* non combattività (fioretto, spada): un minuto di scherma senza stoccate → P rosso, poi P nero */
+  PASSIVITY: { limit: 60, acts: ['AT','FA','RM','PF','BA'] },
+  /* minuto di pausa tra i tempi (o a metà stoccate in sciabola) */
+  PAUSE: { press: 30, breathe: 1, energy: 6 },
+  /* fatica nella giornata di gara (solo tornei di carriera): energia 0–100 per torneo */
+  FATIGUE: { start: 100, recover: 10, recoverCon: 1, low1: 50, low2: 25, timerMul: 0.9, reachMalus: 0.05, pressMul: 1.2, velMalus: 1, marcia: 0.5,
+             cost: { AT:1, FA:1, PF:1, RM:1, BA:0.6, CT:0.6, KT:0.6, PR:0.6, SF:0.45, SB:0.45, BR:-1.5, HS:0.2 } },  // s per tempo: con azione di lama / solo passi
   PISTE: 14,                 // posizioni 0..13
   /* MISURA PER ALTEZZA: ogni tiratore ha un allungo (in caselle, rispetto a un 178 cm) e quindi una
      misura sua. perSquare cm di altezza = una casella intera di allungo; la fascia si arrotonda, quindi
@@ -35,7 +42,10 @@ export const BALANCE = {
     reachStretta: 0.45, reachVel: 0.03,        // a misura stretta l'affondo raggiunge chi arretra
     cavazioneSpada: 0.55, cavVel: 0.03,        // spada: l'attacco cava la presa di ferro e arriva prima
     ktParata: 0.50, ktRif: 0.03,               // controtempo: para l'attacco semplice (parata preparata)
-    ktVsArr: 0.70, ktTec: 0.02                 // controtempo: para l'arresto e risponde
+    ktVsArr: 0.70, ktTec: 0.02,                // controtempo: para l'arresto e risponde
+    braccioVsAtt: 0.40, braccioRif: 0.03,      // colpo al braccio contro l'attacco da misura d'allungo (altrimenti doppia)
+    braccioVsFinta: 0.70, braccioTec: 0.02,    // colpo al braccio sulla finta
+    ktBraccio: 0.65, ktBraccioRif: 0.02        // il controtempo para il braccio teso e risponde
   },
   AI_NOISE_BASE: 0.15, AI_NOISE_STEP: 0.05, AI_NOISE_MIN: 0.04,
   // --- modello dell'avversario (F3): tutte le manopole qui ---

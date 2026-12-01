@@ -17,7 +17,7 @@ export function saveGame(){
     trainPassed:G.trainPassed, trainBest:G.trainBest,
     wins:G.wins, losses:G.losses, titles:G.titles, tier:G.tier,
     circuit:G.circuit, tourn:G.tourn, rival:G.rival, elite:G.elite,
-    bracket:G.bracket?{round:G.bracket.round,results:G.bracket.results,opps:G.bracket.opps}:null,
+    bracket:G.bracket?{round:G.bracket.round,results:G.bracket.results,opps:G.bracket.opps,energy:G.bracket.energy}:null,
     archive:G.archive, options:G.options, lessonDone:G.lessonDone,
     defeated:G.defeated, sparRewarded:G.sparRewarded, palmares:G.palmares,
     streak:G.streak, bestStreak:G.bestStreak, appearance:G.appearance,

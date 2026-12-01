@@ -23,9 +23,9 @@ export const posX=p=>PX0+p*SP;
 const worldOf=P=>posX(P-1)+PX0;
 const reduce=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LUNGES=['AT','FA','PF','RM'];
-const OFFENSIVE=new Set(['AT','FA','CT','PF','RM']);
+const OFFENSIVE=new Set(['AT','FA','CT','PF','RM','BA']);
 /* istante (ms) in cui la punta arriva, per azione; ferro e parata: istante del contatto di lama */
-const CONTACT={AT:330,FA:500,PR:350,CT:215,PF:520,RM:480,KT:420,SF:300,SB:300,BR:300,HS:300};
+const CONTACT={AT:330,FA:500,PR:350,CT:215,PF:520,RM:480,KT:420,BA:250,SF:300,SB:300,BR:300,HS:300};
 const CLANG={PR:240,PF:300,KT:330};
 const LAND={AT:320,FA:480,PF:500,RM:210};
 

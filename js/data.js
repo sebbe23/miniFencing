@@ -8,13 +8,13 @@ import { t } from './i18n/index.js';
    > CT arresto (lo para e risponde) > FA finta e attacco (tocca nel suo tempo) > PR parata-risposta
    (la manda a vuoto) > AT (ferma e risponde). Secondarie: AT > FA, PF > CT.
    NB: l'id 'CT' è l'ARRESTO (storico, resta per compatibilità dei salvataggi); 'KT' è il vero controtempo. */
-export const ACTS = ['AT','FA','PR','CT','PF','KT','RM','SF','SB','BR','HS'];
+export const ACTS = ['AT','FA','PR','CT','PF','KT','RM','BA','SF','SB','BR','HS'];   // BA = colpo al braccio (solo spada)
 /* nomi via getter: si localizzano al volo (i testi vivono in js/i18n/) */
 export const ACT_INFO = {
   AT:{get n(){return t('act.AT')}, btn:'aAT'}, FA:{get n(){return t('act.FA')}, btn:'aFA'},
   PR:{get n(){return t('act.PR')}, btn:'aPR'}, CT:{get n(){return t('act.CT')}, btn:'aCT'},
   PF:{get n(){return t('act.PF')}, btn:'aPF'}, KT:{get n(){return t('act.KT')}, btn:'aKT'},
-  RM:{get n(){return t('act.RM')}, btn:'aRM'},
+  RM:{get n(){return t('act.RM')}, btn:'aRM'}, BA:{get n(){return t('act.BA')}, btn:'aBA'},
   SF:{get n(){return t('act.SF')}, btn:'aSF'}, SB:{get n(){return t('act.SB')}, btn:'aSB'},
   BR:{get n(){return t('act.BR')}, btn:'aBR'}, HS:{get n(){return t('act.HS')}, btn:null}
 };
@@ -61,7 +61,13 @@ export const MATRIX = {
  /* controtempo (KT): invita l'arresto per pararlo e rispondere. Contro l'attacco semplice
     è una parata preparata (contesa); la finta inganna quella parata; il ferro lo chiude */
  'AT|KT':'C:ktpar_R', 'FA|KT':'C:finta_L', 'PR|KT':'N', 'CT|KT':'C:kt_R', 'PF|KT':'L',
- 'KT|KT':'N', 'KT|RM':'V?L:N', 'KT|SF':'N', 'KT|SB':'N', 'KT|BR':'N', 'KT|HS':'N'
+ 'KT|KT':'N', 'KT|RM':'V?L:N', 'KT|SF':'N', 'KT|SB':'N', 'KT|BR':'N', 'KT|HS':'N',
+ /* colpo al braccio (BA, solo spada, da misura d'allungo o di marcia): non è un affondo, non lascia scoperti.
+    Prende chi avanza, finge, respira o esita; contro l'attacco in marcia lo ferma sul tempo, da misura
+    d'allungo è conteso (spesso doppia); con l'arresto e con un altro colpo al braccio è doppia.
+    Il ferro e il controtempo sono fatti apposta per il braccio teso; la parata lo ferma ma da lontano non risponde */
+ 'BA|AT':'C:braccio_L', 'BA|FA':'C:braccioF_L', 'BA|PR':'N', 'BA|CT':'D:I', 'BA|PF':'R', 'BA|KT':'C:ktba_R',
+ 'BA|RM':'L', 'BA|BA':'D:I', 'BA|SF':'L', 'BA|SB':'N', 'BA|BR':'L', 'BA|HS':'L'
 };
 // lookup con specchiatura automatica
 export function cellFor(aL,aR){

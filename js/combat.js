@@ -12,7 +12,7 @@ import { newModel, carryFor, carryPut, ctxKeyOf } from './aimodel.js';
 import { applyMuts, hasMut } from './mutators.js';
 import { seasonResult } from './season.js';
 import { saveMeta } from './meta.js';
-import { show, setVerdict, refreshBoutUI, openSummary } from './ui.js';
+import { show, setVerdict, refreshBoutUI, openSummary, showPause } from './ui.js';
 import { saveGame } from './save.js';
 import { sfx, heartbeat, music } from './audio.js';
 import { boutMusicName, boutThemeId } from './themes.js';
@@ -59,7 +59,15 @@ export function newBout(opp){
     pk:{ atk1:false, sec:false, pa:false, cr:false, hit1:false, seen:false }
   };
   applyMuts(G.bout);   // regole speciali (stoccate, convenzione, pedana corta)
-  { const K=BALANCE.CLOCK; G.bout.clock=Math.max(K.min,K.perTouch*G.bout.touches); }  // secondi di scherma
+  { const K=BALANCE.CLOCK, B=G.bout; B.clock=Math.max(K.min,K.perTouch*B.touches);   // secondi di scherma
+    // tempi: a 10 stoccate due tempi da 3:00, a 15 tre; in sciabola niente tempi, pausa a metà stoccate
+    B.nPer=B.touches>=15?3:B.touches>=10?2:1; B.period=1;
+    if(B.nPer>1&&B.weapon!=='sciabola') B.clock=K.period;
+    else if(B.nPer>1){ B.nPer=1; B.sabreBreak=Math.ceil(B.touches/2); }
+    B.quiet=0; B.offN=[0,0]; B.pcards=[0,0]; B.cards=[[],[]];
+    // fatica: solo negli assalti del torneo di carriera
+    const career=!!G.bracket&&!opp.spar&&!opp.daily&&!opp.season&&!opp.endless;
+    B.en=career?(G.bracket.energy??BALANCE.FATIGUE.start):null; }
   G.bout.overtime=false; G.bout.lotPrio=null; G.bout.winner=null;
   // i mutatori visti almeno una volta entrano nel glossario
   let mutNew=false;
@@ -76,7 +84,25 @@ export function newBout(opp){
   refreshBoutUI();
 }
 export function playerStats(){ return G.stats; }
-export function statOf(side,k){ return side===0?G.stats[k]:G.bout.oppStats[k]; }
+export function statOf(side,k){
+  if(side===1) return G.bout.oppStats[k];
+  const b=G.bout, F=BALANCE.FATIGUE;   // stremato (energia sotto 25): la velocità conta un punto in meno
+  return k==='vel'&&b&&b.en!=null&&b.en<F.low2 ? G.stats[k]-F.velMalus : G.stats[k];
+}
+/* minuto di pausa: si torna sulle linee, si respira, il maestro legge l'avversario */
+const ANSWER={AT:'PR',FA:'CT',PR:'FA',CT:'KT',KT:'PF',PF:'AT',RM:'PR',SF:'AT',SB:'SF',BR:'AT',BA:'PF',HS:'AT'};
+function takePause(b,ev,NAME){
+  const K=BALANCE.PAUSE, PR=BALANCE.PRESSURE;
+  b.pos=b.startPos.slice(); b.missed=[false,false]; b.exposed=[false,false]; b.prio=null;
+  for(const s of [0,1]){ b.pressure[s]=clamp(b.pressure[s]-K.press,0,PR.max); b.breathe[s]+=K.breathe; }
+  if(b.en!=null) b.en=clamp(b.en+K.energy,0,100);
+  const cnt={}; for(const a of b.lastActs[1]) if(a!=='HS') cnt[a]=(cnt[a]||0)+1;
+  const top=Object.entries(cnt).sort((x,y)=>y[1]-x[1])[0], tot=b.lastActs[1].length;
+  let ans=top?ANSWER[top[0]]:'PR'; if(ans==='AT'&&b.weapon==='spada'&&top&&top[0]==='SF') ans='BA';
+  const tip=top?t('pause.tip',{act:ACT_INFO[top[0]].n,n:top[1],tot,ans:ACT_INFO[ans].n}):t('pause.tipNone');
+  ev.pause={tip,score:b.score.slice(),period:b.period||2};
+  ev.txt+=' '+t('cmb.pause',{tip});
+}
 
 /* ---------- fase di scelta ---------- */
 export function validActs(side){
@@ -86,6 +112,7 @@ export function validActs(side){
   if(d>=1&&d<=2){ v.add('AT'); v.add('FA'); v.add('PF'); v.add('KT'); v.add('RM'); }
   else if(d===3){ v.add('AT'); }                 // marcia / frecciata
   else if(d===0){ v.add('AT'); v.add('PF'); v.add('RM'); }
+  if(b.weapon==='spada'&&(d===2||d===3)) v.add('BA');   // colpo al braccio: solo spada, braccio teso da lontano
   if((side===0?b.breathe[0]:b.breathe[1])<=0) v.delete('BR');
   return v;
 }
@@ -113,6 +140,7 @@ export function startChoose(){
     const freddo = on('M2') && (b.overtime || b.score.some(x=>x>=b.touches-1));   // «Sangue freddo»
     if(b.pressure[0]>sogliaOf(0) && !freddo) dur*=0.7;  // pressione: timer −30%
     if(stileOn('MS2')) dur*=0.8;                        // prezzo di «Preveggenza»
+    if(b.en!=null&&b.en<BALANCE.FATIGUE.low1) dur*=BALANCE.FATIGUE.timerMul;   // stanco: meno tempo per scegliere
     b.chooseDur=dur;
     // «Preveggenza»: la prima volta sotto di 2 stoccate vedi la sua prossima azione
     if(stileOn('MS2') && !b.pk.seen && b.score[1]-b.score[0]>=2){
@@ -218,6 +246,12 @@ export function resolveTurn(aL,aR){
       case 'C:ferro_L':{ let p=P.ferroVsFinta+statOf(0,'rif')*P.ferroRif+bonus('ferro')+S.ferro; return roll()<p?'L':'R'; }
       case 'C:ktpar_R':{ let p=P.ktParata+statOf(1,'rif')*P.ktRif-S.att; return roll()<p?'R*':'L'; }
       case 'C:ktpar_L':{ let p=P.ktParata+statOf(0,'rif')*P.ktRif+bonus('parata')+S.ct; return roll()<p?'L*':'R'; }
+      case 'C:braccio_L':{ if(dS[1]===3) return 'L'; const p=P.braccioVsAtt+statOf(0,'rif')*P.braccioRif+hEdge(0,'ct'); return roll()<p?'L':'D:I'; }
+      case 'C:braccio_R':{ if(dS[0]===3) return 'R'; const p=P.braccioVsAtt+statOf(1,'rif')*P.braccioRif+hEdge(1,'ct'); return roll()<p?'R':'D:I'; }
+      case 'C:braccioF_L':{ const p=P.braccioVsFinta+statOf(0,'tec')*P.braccioTec; return roll()<p?'L':'R'; }
+      case 'C:braccioF_R':{ const p=P.braccioVsFinta+statOf(1,'tec')*P.braccioTec; return roll()<p?'R':'L'; }
+      case 'C:ktba_R':{ const p=P.ktBraccio+statOf(1,'rif')*P.ktBraccioRif; return roll()<p?'R*':'N'; }
+      case 'C:ktba_L':{ const p=P.ktBraccio+statOf(0,'rif')*P.ktBraccioRif+bonus('parata'); return roll()<p?'L*':'N'; }
       case 'C:kt_R':{ let p=P.ktVsArr+statOf(1,'tec')*P.ktTec; return roll()<p?'R*':'L'; }
       case 'C:kt_L':{ let p=P.ktVsArr+statOf(0,'tec')*P.ktTec+bonus('ct')+S.ct; return roll()<p?'L*':'R'; }
     }
@@ -225,11 +259,13 @@ export function resolveTurn(aL,aR){
   }
   let tag='';
   if(code&&code.startsWith('C:')){ code=contested(code); if(code.endsWith('*')){tag='parata';code=code[0];} if(code.endsWith('~')){tag='finta';code=code[0];} }
+  if(!special&&((aL==='BA'&&code==='L')||(aR==='BA'&&code==='R'))) tag=(aL==='SF'||aR==='SF')&&rnd()<0.3?'piede':'braccio';
 
   /* 4b — attacco contro passo indietro a misura stretta: l'affondo copre il passo
      (la «rottura di misura» funziona solo da misura d'allungo in su) */
   if(!special&&!b.lesson){
-    const reach=s=>rnd()<P.reachStretta+statOf(s,'vel')*P.reachVel+(s===0?bonus('reach'):0)+hEdge(s,'reach');
+    const tired=s=>s===0&&b.en!=null&&b.en<BALANCE.FATIGUE.low1?BALANCE.FATIGUE.reachMalus:0;   // stanco: affondo più corto
+    const reach=s=>rnd()<P.reachStretta+statOf(s,'vel')*P.reachVel+(s===0?bonus('reach'):0)+hEdge(s,'reach')-tired(s);
     if(code==='MISS'&&dS[0]<=1&&['AT','FA','PF'].includes(aL)&&aR==='SB'&&reach(0)) code='L';
     else if(code==='MISS_R'&&dS[1]<=1&&['AT','FA','PF'].includes(aR)&&aL==='SB'&&!on('G3')&&reach(1)) code='R';   // «Rottura»: il tuo passo indietro rompe sempre
   }
@@ -275,7 +311,7 @@ export function resolveTurn(aL,aR){
       break; }
     case code==='L'||code==='R':{
       const w=code==='L'?0:1; ev.touch[w]=true; ev.prioAward=w;
-      const key=tag==='parata'?'cmb.touchParata':tag==='finta'?'cmb.touchFinta':tag==='frecciata'?'cmb.touchFrecciata':'cmb.touch';
+      const key=tag==='parata'?'cmb.touchParata':tag==='finta'?'cmb.touchFinta':tag==='frecciata'?'cmb.touchFrecciata':tag==='braccio'?'cmb.touchBraccio':tag==='piede'?'cmb.touchPiede':'cmb.touch';
       ev.txt=t(key,{base:baseTxt,who:NAME(w)});
       break; }
     case code==='MISS'||code==='MISS_R':{
@@ -349,6 +385,20 @@ export function resolveTurn(aL,aR){
   const posFrom=b.pos.slice();   // per l'animazione: da dove partono i tiratori
   b.pos[0]=b.pos[0]+ev.moves[0];
   b.pos[1]=b.pos[1]+ev.moves[1];
+  /* 8a — corpo a corpo: in fioretto e sciabola è un'infrazione di chi l'ha provocato (avanzando o
+     affondando addosso). Alt: la sua stoccata non vale, cartellino giallo, poi rosso (stoccata all'altro).
+     In spada è permesso: alt e si riparte. Se lo provocano tutti e due, nessun cartellino. */
+  if(b.pos[1]-b.pos[0]<1&&b.conv&&!b.lesson){
+    const f0=ev.moves[0]>0, f1=ev.moves[1]<0, prov= f0&&!f1?0 : f1&&!f0?1 : null;
+    if(prov!==null){
+      const cards=b.cards||(b.cards=[[],[]]), k=cards[prov].length?'r':'y', o=1-prov;
+      cards[prov].push(k); ev.card={side:prov,k};
+      ev.touch[prov]=false; ev.off[prov]=false;
+      if(k==='r'){ ev.touch[o]=true; ev.prioAward=o; }
+      ev.txt=t(k==='y'?'cmb.cardY':'cmb.cardR',{who:NAME(prov),other:NAME(o)});
+      b.pos=posFrom.slice();                      // l'arbitro li rimette dove erano prima del tempo
+    }
+  }
   if(b.pos[1]-b.pos[0]<1){ const mid=(b.pos[0]+b.pos[1])/2; b.pos[0]=Math.floor(mid); b.pos[1]=b.pos[0]+1; }
   if(b.pos[0]<0){ ev.penalty=0; ev.touch=[false,true]; ev.off=[false,false]; ev.txt=t('cmb.penalty',{who:NAME(0),other:NAME(1)}); }
   if(b.pos[1]>b.piste-1){ ev.penalty=1; ev.touch=[true,false]; ev.off=[false,false]; ev.txt=t('cmb.penalty',{who:NAME(1),other:NAME(0)}); }
@@ -368,6 +418,7 @@ export function resolveTurn(aL,aR){
     gain*=Math.max(0.3,1-statOf(1-s,'con')*PR.concRiduzione);
     gain*=pressTakenMul(1-s)*pressDealtMul(s);
     if(hasMut(b,'pesante')) gain*=BALANCE.MUT_PESANTE;   // «Ferro pesante»
+    if(1-s===0&&b.en!=null&&b.en<BALANCE.FATIGUE.low2) gain*=BALANCE.FATIGUE.pressMul;   // stremato: la pressione sale prima
     if(s===1&&!pk.hit1){ pk.hit1=true; if(on('D0')) gain*=0.5; }   // «Guardia chiusa»: la prima stoccata subita pesa la metà
     b.pressure[1-s]=clamp(b.pressure[1-s]+gain,0,PR.max);
   }
@@ -407,8 +458,31 @@ export function resolveTurn(aL,aR){
       b.winner=b.score[0]>b.score[1]?0:1;
     } else if(b.score[0]<b.touches&&b.score[1]<b.touches){
       const quiet=a=>['SF','SB','BR','HS'].includes(a);
-      b.clock=Math.max(0,b.clock-(quiet(aL)&&quiet(aR)?K.stepTempo:K.perTempo));
-      if(b.clock<=0){
+      const sec=quiet(aL)&&quiet(aR)?K.stepTempo:K.perTempo;
+      b.clock=Math.max(0,b.clock-sec);
+      /* non combattività (fioretto e spada): un minuto di scherma senza stoccate. Sanzionato chi in quel
+         minuto ha attaccato meno (a parità, tutti e due): P rosso = stoccata all'avversario, poi P nero */
+      if(b.weapon!=='sciabola'&&!b.overtime){
+        const PS=BALANCE.PASSIVITY;
+        if(scored||ev.annul||ev.card){ b.quiet=0; b.offN=[0,0]; }
+        else {
+          b.quiet=(b.quiet||0)+sec; const n=b.offN||(b.offN=[0,0]);
+          if(PS.acts.includes(aL)) n[0]++; if(PS.acts.includes(aR)) n[1]++;
+          if(b.quiet>=PS.limit){
+            const who=n[0]<n[1]?[0]:n[1]<n[0]?[1]:[0,1], pc=b.pcards||(b.pcards=[0,0]), parts=[];
+            for(const s of who){ pc[s]++;
+              if(pc[s]===1){ b.score[1-s]++; parts.push(t('cmb.pRed',{who:NAME(s),other:NAME(1-s)})); }
+              else { if(b.winner==null) b.winner=1-s; parts.push(t('cmb.pBlack',{who:NAME(s)})); } }
+            ev.passivity=who; ev.txt+=' '+t('cmb.passivity')+' '+parts.join(' ');
+            b.quiet=0; b.offN=[0,0];
+            b.pos=b.startPos.slice(); b.missed=[false,false]; b.exposed=[false,false]; b.prio=null;
+          }
+        }
+      }
+      /* tempi: negli assalti lunghi (10, 15) tempi da 3:00 con un minuto di pausa */
+      if(b.clock<=0&&b.nPer>1&&b.period<b.nPer&&!b.overtime&&b.winner==null&&b.score[0]<b.touches&&b.score[1]<b.touches){
+        b.period++; b.clock=K.period; takePause(b,ev,NAME);
+      } else if(b.clock<=0&&b.winner==null){
         if(b.overtime){                               // fine del supplementare: vince chi ha la priorità
           b.winner=b.lotPrio; ev.txt+=' '+t('cmb.overtimeEnd',{who:NAME(b.lotPrio)});
         } else if(b.score[0]!==b.score[1]){           // tempo scaduto: vince chi è avanti
@@ -420,7 +494,13 @@ export function resolveTurn(aL,aR){
         }
       }
     }
+    // SCIABOLA: la pausa arriva a metà stoccate (8 su 15, 5 su 10)
+    if(b.sabreBreak&&!b.breakDone&&b.winner==null&&Math.max(...b.score)>=b.sabreBreak&&Math.max(...b.score)<b.touches){
+      b.breakDone=true; takePause(b,ev,NAME);
+    }
   }
+  /* 9c — fatica della giornata di gara (solo tornei di carriera): costa ogni azione del giocatore */
+  if(b.en!=null){ const F=BALANCE.FATIGUE; b.en=clamp(b.en-(F.cost[aL]??0.4)-(tag==='marcia'&&aL==='AT'?F.marcia:0),0,100); }
   const offLamp=b.weapon!=='sciabola';   // in sciabola non esiste la lampada bianca
   b.lamps=[ev.touch[0]?'hit':(ev.off[0]&&offLamp)?'off':null, ev.touch[1]?'hit':(ev.off[1]&&offLamp)?'off':null];
   if(b.log) b.log.push({aL,aR,tL:ev.touch[0],tR:ev.touch[1]});
@@ -432,6 +512,7 @@ export function resolveTurn(aL,aR){
   saveGame(); // persiste le osservazioni dell'archivio anche a metà assalto
   setTimeout(()=>{ if(!G.bout) return;
     setVerdict(ev.txt);
+    if(ev.pause) showPause(ev.pause);
     if((ev.touch[0]||ev.touch[1])&&G.options.vibra&&navigator.vibrate) navigator.vibrate(ev.touch[0]&&!ev.touch[1]?[30,40,30]:60);
     if(ev.touch[0]||ev.touch[1]){ sfx.touch(); if(!b.lesson&&boutThemeId()==='arena') sfx.roar(); }
     else if(ev.off[0]||ev.off[1]) sfx.off();
@@ -517,6 +598,8 @@ export function endBout(){
   if(won){
     G.defeated[b.opp.arch]=true;
     G.streak++; if(G.streak>G.bestStreak)G.bestStreak=G.streak;
+    if(b.en!=null){ const F=BALANCE.FATIGUE; sum.energy=Math.round(b.en);
+      G.bracket.energy=clamp(b.en+F.recover+G.stats.con*F.recoverCon,0,100); sum.energyNext=Math.round(G.bracket.energy); }
     G.wins++; G.bracket.results[G.bracket.round]=b.score.join('–');
     G.bracket.round++;
     sum.tournamentWon=G.bracket.round>=G.bracket.opps.length;

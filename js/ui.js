@@ -121,6 +121,12 @@ export function refreshBoutUI(){
   const d=distOf(0,b), dO=distOf(1,b);   // misure personali: con stature diverse possono non coincidere
   document.getElementById('distLbl').textContent= d===dO ? t('bout.dist',{d:distLbl(d).toUpperCase(),n:d,pos:b.pos[0]})
     : t('bout.dist2',{a:distLbl(d).toUpperCase(),b:distLbl(dO).toUpperCase(),pos:b.pos[0]});
+  // spada: «Al braccio» prende l'ottavo posto della pulsantiera, «Abbandona» sale nella barra in alto
+  { const spada=b.weapon==='spada', q=document.getElementById('btnQuit'), ba=document.getElementById('aBA');
+    ba.hidden=!spada;
+    const top=document.getElementById('boutTop'), acts=document.getElementById('actions');
+    if(spada&&q.parentElement!==top){ top.insertBefore(q,document.getElementById('timerWrap')); q.classList.add('topQuit'); }
+    else if(!spada&&q.parentElement!==acts){ acts.appendChild(q); q.classList.remove('topQuit'); } }
   const valid=validActs(0), choosing=b.phase==='choose';
   for(const a of ACTS){ const id=ACT_INFO[a].btn; if(!id)continue;
     const el=document.getElementById(id);

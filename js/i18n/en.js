@@ -112,7 +112,8 @@ export const EN={
   'bout.aPF':'<span class="ico">⚙</span>Bind',
   'bout.aKT':'<span class="ico">⟲</span>Counter-time',
   'bout.aRM':'<span class="ico">↻</span>Remise',
-  'bout.kbd':'Keyboard: ◀▶ steps · 1 attack · 2 feint · 3 parry · 4 stop-hit · 5 bind · 6 remise · 7 counter-time · B breathe · Enter continue',
+  'bout.aBA':'<span class="ico">↘</span>To the arm',
+  'bout.kbd':'Keyboard: ◀▶ steps · 1 attack · 2 feint · 3 parry · 4 stop-hit · 5 bind · 6 remise · 7 counter-time · 8 to the arm (épée) · B breathe · Enter continue',
 
   /* --- distances --- */
   'dist.0':'infighting','dist.1':'close measure','dist.2':'lunging measure',
@@ -132,6 +133,8 @@ export const EN={
   'cmb.remiseVsRipEpee':'Remise against riposte: double hit, a point for both.',
   'cmb.touchParata':p=>p.base+': parry and riposte, touch for '+p.who+'.',
   'cmb.touchFinta':p=>p.base+': the parry finds air, touch for '+p.who+'.',
+  'cmb.touchBraccio':p=>p.base+': point on the sword arm, touch for '+p.who+'.',
+  'cmb.touchPiede':p=>p.base+': a hit to the foot as the weight comes forward, touch for '+p.who+'.',
   'cmb.touchFrecciata':p=>p.base+': the jump lunge lands, touch for '+p.who+'.',
   'cmb.miss':p=>p.base+': attack falls short, '+p.who+' is left exposed at close measure!',
   'cmb.doubleAnnul':p=>p.base+': double hit at '+p.n+' all — annulled, the tempo is replayed.',
@@ -157,7 +160,7 @@ export const EN={
 
   /* --- actions & weapons --- */
   'act.AT':'attack','act.FA':'feint and attack','act.PR':'parry-riposte','act.CT':'stop-hit',
-  'act.PF':'bind','act.KT':'counter-time','act.RM':'remise','act.SF':'step forward','act.SB':'step back',
+  'act.PF':'bind','act.KT':'counter-time','act.RM':'remise','act.BA':'arm hit','act.SF':'step forward','act.SB':'step back',
   'act.BR':'breather','act.HS':'hesitation',
   'wpn.fioretto':'Foil','wpn.spada':'Épée','wpn.sciabola':'Sabre',
   'wpn.desc.fioretto':'torso','wpn.desc.spada':'the whole body','wpn.desc.sciabola':'waist up',
@@ -420,6 +423,7 @@ export const EN={
   'gloss.CT':'Stop-hit: hits in the tempo of the opponent’s compound action. Switches off feints; loses to the simple attack, the bind and the COUNTER-TIME.',
   'gloss.PF':'Binds the opposing blade: beats the stop-hit, often beats whoever waits in parry, and contests the feint. It is a preparation: a direct attack in its tempo has PRIORITY (in épée, if it disengages, it arrives first).',
   'gloss.KT':'Counter-time: a false attack that draws the opponent’s STOP-HIT to parry it and riposte. Beats the stop-hit, against a simple attack it is a prepared parry; the feint deceives it and the bind shuts it.',
+  'gloss.BA':'Arm hit (épée only): from lunging or advance-lunge measure you extend toward the forearm of whoever comes at you, without lunging. Catches advances, feints and breathers, stops the advance-lunge; against a close attack or a stop-hit it is often a double. Loses to the bind and to counter-time. If it misses you are not exposed.',
   'gloss.RM':'Replacing the point after an attack that fell short. Valid only right after your failed lunge (button highlighted).',
   'gloss.SF':'Gains measure and, if the opponent doesn’t advance, the INITIATIVE for the next tempo (priority in conventional weapons). Then it fades.',
   'gloss.SB':'Breaks the measure: from lunge distance attacks fall into the void and whoever lunged is left exposed. At close measure the lunge can still reach you.',

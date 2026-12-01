@@ -63,6 +63,14 @@ export function aiChoose(){
     if(ctx.taller>=8&&mine<=1){ w.SB=(w.SB||0)+2; w.CT=(w.CT||0)+1; }                            // il lungo, troppo vicino, ritrova la distanza
     if(ctx.taller<=-8&&mine<=1){ w.AT=(w.AT||0)+1; w.FA=(w.FA||0)+1; w.SB=(w.SB||0)*0.6; }        // il basso, da vicino, è a casa
   }
+  // colpo al braccio (spada): i lunghi lo usano di più; contro chi avanza o finge spesso, di più ancora
+  if(valid.has('BA')&&!b.arch.ghost){
+    let x=0.6+((b.arch.cm||0)>=185?0.8:0);
+    if(last.filter(a=>a==='SF').length>=2) x+=2;
+    if(ctx.heFeints) x+=1;
+    if(ctx.heBinds) x*=0.3;
+    w.BA=(w.BA||0)+x;
+  }
   // esposto? punisci (regola tattica, non adattamento)
   if(b.exposed[0]){ w.AT=(w.AT||0)+4; w.PR=(w.PR||0)+2; }
   // modulazione per distanza (vincoli morbidi): non si para l'aria a fuori misura

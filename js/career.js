@@ -38,7 +38,7 @@ export function newBracket(){
     if(last&&G.circuit>=2) o.touches=10;   // finale internazionale: 10 stoccate
     opps.push(o);
   }
-  G.bracket={round:0,results:[],opps};
+  G.bracket={round:0,results:[],opps,energy:BALANCE.FATIGUE.start};   // energia della giornata di gara
 }
 
 /* nodi del percorso carriera, derivati dai contatori (nessuno stato extra):
