@@ -91,6 +91,8 @@ function contested2(code,b){ // EV della cella contesa per l'IA
     case 'C:ktpar_L':  return 1-2*clamp(P.ktParata+s0.rif*P.ktRif+bonus('parata'),0,1);
     case 'C:braccio_R': return clamp(P.braccioVsAtt+s1.rif*P.braccioRif,0,1);     // altrimenti doppia (EV 0 in spada)
     case 'C:braccio_L': return -clamp(P.braccioVsAtt+s0.rif*P.braccioRif,0,1);
+    case 'C:braccioSF_R': { const p=clamp(P.braccioVsPasso+s1.rif*P.braccioRif,0,1); return p-0.5*(1-p); }   // se manca resto scoperto
+    case 'C:braccioSF_L': { const p=clamp(P.braccioVsPasso+s0.rif*P.braccioRif,0,1); return 0.5*(1-p)-p; }
     case 'C:braccioF_R': return 2*clamp(P.braccioVsFinta+s1.tec*P.braccioTec,0,1)-1;
     case 'C:braccioF_L': return 1-2*clamp(P.braccioVsFinta+s0.tec*P.braccioTec,0,1);
     case 'C:ktba_R':   return clamp(P.ktBraccio+s1.rif*P.ktBraccioRif,0,1);

@@ -273,6 +273,11 @@ export function renderBout(now){
     const cc=C32(b.overtime?'#ffd84a':cs<=30?'#ff6050':'#9ad8ff');
     digit(R,mm,105,9,cc,2); R.rect(113,12,2,2,cc); R.rect(113,16,2,2,cc); digit(R,(ss/10)|0,117,9,cc,2); digit(R,ss%10,125,9,cc,2); }
   for(const s of [0,1]){ const x=s?162:68, on=b.overtime&&b.lotPrio===s; R.rect(x,23,10,5,C32(on?'#ffd84a':'#2a2610')); if(on) R.rect(x+1,24,3,1,C32('#fff4c0')); }
+  // cartellini accanto alla spia di priorità: gialli e rossi del corpo a corpo, poi i P della non combattività
+  for(const s of [0,1]){ const list=((b.cards&&b.cards[s])||[]).slice(); const pc=(b.pcards&&b.pcards[s])||0;
+    if(pc>=1) list.push('pr'); if(pc>=2) list.push('pb');
+    list.slice(0,4).forEach((k,i)=>{ const x=s?155-i*4:82+i*4, col=k==='y'?'#f0c432':k==='b'||k==='pb'?'#000000':'#ff4a3c';
+      R.rect(x,23,3,5,C32(col)); if(k==='pb') R.rect(x,23,3,1,C32('#8a8aa0')); if(k[0]==='p') R.rect(x+1,25,1,1,C32(k==='pb'?'#ffffff':'#4a0a08')); }); }
   // schermidori
   for(const f of V.F) f.base-=cam;
   V.F.forEach(f=>stepTail(f,V.gt,GY));
@@ -299,7 +304,7 @@ export function renderBout(now){
   if(!b.lesson) txt(c,b.arch.nome,470,40,15,'#b8c0e8','right');
   c.fillStyle='#05060e'; c.fillRect(388,47,82,8); c.fillStyle='#d9a441'; c.fillRect(389,48,80*b.pressure[1]/100,6);
   // arma e stoccate, match point, regole speciali
-  txt(c,t('bout.touchesLbl',{w:WEAPONS[b.weapon].label.toUpperCase(),n:b.touches})+(b.overtime?' · '+t('bout.prioLot'):''),240,88,15,'#c8d0ff','center');
+  txt(c,t('bout.touchesLbl',{w:WEAPONS[b.weapon].label.toUpperCase(),n:b.touches})+(b.nPer>1&&!b.overtime?' · '+t('bout.period',{n:b.period,tot:b.nPer}):'')+(b.overtime?' · '+t('bout.prioLot'):''),240,88,15,'#c8d0ff','center');
   if(b.phase!=='intro'&&!boutOver(b)&&(b.score[0]===b.touches-1||b.score[1]===b.touches-1)&&(now/500|0)%2) txt(c,t('bout.matchpoint'),240,106,17,'#ffd84d','center');
   if(b.muts&&b.muts.length) txt(c,mutLine(b.muts),240,124,15,'#c9a0ff','center');
   // priorità della convenzione (triangolo sul tiratore che ce l'ha) e sorteggio del supplementare

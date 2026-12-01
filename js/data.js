@@ -67,7 +67,7 @@ export const MATRIX = {
     d'allungo è conteso (spesso doppia); con l'arresto e con un altro colpo al braccio è doppia.
     Il ferro e il controtempo sono fatti apposta per il braccio teso; la parata lo ferma ma da lontano non risponde */
  'BA|AT':'C:braccio_L', 'BA|FA':'C:braccioF_L', 'BA|PR':'N', 'BA|CT':'D:I', 'BA|PF':'R', 'BA|KT':'C:ktba_R',
- 'BA|RM':'L', 'BA|BA':'D:I', 'BA|SF':'L', 'BA|SB':'N', 'BA|BR':'L', 'BA|HS':'L'
+ 'BA|RM':'L', 'BA|BA':'D:I', 'BA|SF':'C:braccioSF_L', 'BA|SB':'MISS', 'BA|BR':'L', 'BA|HS':'L'
 };
 // lookup con specchiatura automatica
 export function cellFor(aL,aR){

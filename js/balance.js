@@ -44,6 +44,8 @@ export const BALANCE = {
     ktParata: 0.50, ktRif: 0.03,               // controtempo: para l'attacco semplice (parata preparata)
     ktVsArr: 0.70, ktTec: 0.02,                // controtempo: para l'arresto e risponde
     braccioVsAtt: 0.40, braccioRif: 0.03,      // colpo al braccio contro l'attacco da misura d'allungo (altrimenti doppia)
+    braccioVsMarcia: 0.55,                     // sull'attacco in marcia: se non lo tocchi, passa lui
+    braccioVsPasso: 0.35,                      // sul passo avanti: se manchi il braccio resti scoperto
     braccioVsFinta: 0.70, braccioTec: 0.02,    // colpo al braccio sulla finta
     ktBraccio: 0.65, ktBraccioRif: 0.02        // il controtempo para il braccio teso e risponde
   },

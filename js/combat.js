@@ -246,8 +246,10 @@ export function resolveTurn(aL,aR){
       case 'C:ferro_L':{ let p=P.ferroVsFinta+statOf(0,'rif')*P.ferroRif+bonus('ferro')+S.ferro; return roll()<p?'L':'R'; }
       case 'C:ktpar_R':{ let p=P.ktParata+statOf(1,'rif')*P.ktRif-S.att; return roll()<p?'R*':'L'; }
       case 'C:ktpar_L':{ let p=P.ktParata+statOf(0,'rif')*P.ktRif+bonus('parata')+S.ct; return roll()<p?'L*':'R'; }
-      case 'C:braccio_L':{ if(dS[1]===3) return 'L'; const p=P.braccioVsAtt+statOf(0,'rif')*P.braccioRif+hEdge(0,'ct'); return roll()<p?'L':'D:I'; }
-      case 'C:braccio_R':{ if(dS[0]===3) return 'R'; const p=P.braccioVsAtt+statOf(1,'rif')*P.braccioRif+hEdge(1,'ct'); return roll()<p?'R':'D:I'; }
+      case 'C:braccio_L':{ if(dS[1]===3) return roll()<P.braccioVsMarcia+statOf(0,'rif')*P.braccioRif+hEdge(0,'reach')?'L':'R'; const p=P.braccioVsAtt+statOf(0,'rif')*P.braccioRif+hEdge(0,'ct'); return roll()<p?'L':'D:I'; }
+      case 'C:braccio_R':{ if(dS[0]===3) return roll()<P.braccioVsMarcia+statOf(1,'rif')*P.braccioRif+hEdge(1,'reach')?'R':'L'; const p=P.braccioVsAtt+statOf(1,'rif')*P.braccioRif+hEdge(1,'ct'); return roll()<p?'R':'D:I'; }
+      case 'C:braccioSF_L':{ const p=P.braccioVsPasso+statOf(0,'rif')*P.braccioRif+hEdge(0,'reach'); return roll()<p?'L':'MISS'; }
+      case 'C:braccioSF_R':{ const p=P.braccioVsPasso+statOf(1,'rif')*P.braccioRif+hEdge(1,'reach'); return roll()<p?'R':'MISS_R'; }
       case 'C:braccioF_L':{ const p=P.braccioVsFinta+statOf(0,'tec')*P.braccioTec; return roll()<p?'L':'R'; }
       case 'C:braccioF_R':{ const p=P.braccioVsFinta+statOf(1,'tec')*P.braccioTec; return roll()<p?'R':'L'; }
       case 'C:ktba_R':{ const p=P.ktBraccio+statOf(1,'rif')*P.ktBraccioRif; return roll()<p?'R*':'N'; }
@@ -531,6 +533,7 @@ export function nextTempo(){
   if(b.lesson&&hooks.lessonNext){ hooks.lessonNext(); return; }
   if(boutOver(b)){ endBout(); return; }
   b.lamps=[null,null]; b.anim=null;
+  { const sp=document.getElementById('scoutPanel'); if(sp.dataset.pause){ delete sp.dataset.pause; sp.hidden=true; } }
   startChoose();
 }
 /* fine assalto: stoccate raggiunte, oppure deciso dal cronometro (b.winner) */
