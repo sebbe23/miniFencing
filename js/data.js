@@ -3,12 +3,18 @@
    ============================================================ */
 import { t } from './i18n/index.js';
 
-export const ACTS = ['AT','FA','PR','CT','PF','RM','SF','SB','BR','HS'];
+/* RUOTA TATTICA (variante A): ogni azione di lama batte la successiva e perde con la precedente
+   AT attacco semplice > PF presa di ferro (sulla preparazione) > KT controtempo (chiude la linea)
+   > CT arresto (lo para e risponde) > FA finta e attacco (tocca nel suo tempo) > PR parata-risposta
+   (la manda a vuoto) > AT (ferma e risponde). Secondarie: AT > FA, PF > CT.
+   NB: l'id 'CT' è l'ARRESTO (storico, resta per compatibilità dei salvataggi); 'KT' è il vero controtempo. */
+export const ACTS = ['AT','FA','PR','CT','PF','KT','RM','SF','SB','BR','HS'];
 /* nomi via getter: si localizzano al volo (i testi vivono in js/i18n/) */
 export const ACT_INFO = {
   AT:{get n(){return t('act.AT')}, btn:'aAT'}, FA:{get n(){return t('act.FA')}, btn:'aFA'},
   PR:{get n(){return t('act.PR')}, btn:'aPR'}, CT:{get n(){return t('act.CT')}, btn:'aCT'},
-  PF:{get n(){return t('act.PF')}, btn:'aPF'}, RM:{get n(){return t('act.RM')}, btn:'aRM'},
+  PF:{get n(){return t('act.PF')}, btn:'aPF'}, KT:{get n(){return t('act.KT')}, btn:'aKT'},
+  RM:{get n(){return t('act.RM')}, btn:'aRM'},
   SF:{get n(){return t('act.SF')}, btn:'aSF'}, SB:{get n(){return t('act.SB')}, btn:'aSB'},
   BR:{get n(){return t('act.BR')}, btn:'aBR'}, HS:{get n(){return t('act.HS')}, btn:null}
 };
@@ -51,7 +57,11 @@ export const MATRIX = {
  'RM|RM':'V2',   'RM|SF':'V?L:N',    'RM|SB':'V?MISS:N',  'RM|BR':'V?L:N','RM|HS':'V?L:N',
  'SF|SF':'N',    'SF|SB':'N',        'SF|BR':'N',         'SF|HS':'N',
  'SB|SB':'N',    'SB|BR':'N',        'SB|HS':'N',
- 'BR|BR':'N',    'BR|HS':'N',        'HS|HS':'N'
+ 'BR|BR':'N',    'BR|HS':'N',        'HS|HS':'N',
+ /* controtempo (KT): invita l'arresto per pararlo e rispondere. Contro l'attacco semplice
+    è una parata preparata (contesa); la finta inganna quella parata; il ferro lo chiude */
+ 'AT|KT':'C:ktpar_R', 'FA|KT':'C:finta_L', 'PR|KT':'N', 'CT|KT':'C:kt_R', 'PF|KT':'L',
+ 'KT|KT':'N', 'KT|RM':'V?L:N', 'KT|SF':'N', 'KT|SB':'N', 'KT|BR':'N', 'KT|HS':'N'
 };
 // lookup con specchiatura automatica
 export function cellFor(aL,aR){

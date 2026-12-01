@@ -29,7 +29,7 @@ try{
   const aimodel=await import('../js/aimodel.js');
   aimodel.initAIModel();
 
-  const ACT=['AT','FA','PR','CT','PF','RM','SF','SB','BR'];
+  const ACT=['AT','FA','PR','CT','PF','KT','RM','SF','SB','BR'];
   /* setup di un assalto senza presentazione (mirror di newBout, niente show/salute) */
   function setup(archId,tier,seed,carry){
     const arch=ARCH[archId], opp={arch:archId,nome:'sim',pal:arch.pal,diff:tier*BALANCE.TIER_DIFF};
@@ -44,19 +44,20 @@ try{
       missed:[false,false], exposed:[false,false],
       pressure:[0,0], consecTaken:[0,0], breathe:[2,2],
       lastActs:[[],[]], log:[], phase:'resolve', timerDur:9, aiChoice:null,
-      tellOn:false, tellType:null, anim:null, lamps:[null,null], verdict:'', round:0 };
+      tellOn:false, tellType:null, anim:null, lamps:[null,null], verdict:'', round:0,
+      clock:Math.max(BALANCE.CLOCK.min,BALANCE.CLOCK.perTouch*BALANCE.TOUCHES), overtime:false, lotPrio:null, winner:null };   // cronometro come in pedana
   }
   /* un assalto completo: il bot-giocatore usa botFn(valid)->azione; l'IA usa aiChoose. */
   function playBout(archId,tier,seed,botFn,carry){
     setup(archId,tier,seed,carry);
     const b=G.bout, aiActs={}; let guard=0;
-    while(b.score[0]<b.touches&&b.score[1]<b.touches&&guard++<120){
+    while(!combat.boutOver(b)&&guard++<200){
       const valid=[...combat.validActs(0)];
       const aL=botFn(valid,b);
       const aR=ai.aiChoose(); aiActs[aR]=(aiActs[aR]||0)+1;
       combat.resolveTurn(aL,aR);
     }
-    return {win:b.score[1]>b.score[0], sc:b.score.slice(), turns:guard, aiActs};
+    return {win:!combat.playerWon(b), sc:b.score.slice(), turns:guard, aiActs};
   }
   const spammer=act=>valid=>valid.includes(act)?act:(valid.includes('SF')?'SF':valid[0]);
   /* bot a BIAS stazionario: 62% finta, resto attacco. Un'abitudine di frequenza,
@@ -130,7 +131,7 @@ try{
   let worstFixed=0, worstLbl='';
   for(const w of ['fioretto','spada','sciabola']){
     G.weapon=w; resetCareer(w,'Sim');
-    for(const a of ['AT','FA','PR','CT','PF']){
+    for(const a of ['AT','FA','PR','CT','PF','KT']){
       const fn=(valid)=>valid.includes(a)?a:(valid.includes('SF')?'SF':valid[0]);
       const pv=1-run('vet',3,fn,100,5000).wr, pc=1-run('cam',4,fn,100,6000).wr;
       if(Math.max(pv,pc)>worstFixed){ worstFixed=Math.max(pv,pc); worstLbl=w+' '+a; }

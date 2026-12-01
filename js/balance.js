@@ -27,7 +27,9 @@ export const BALANCE = {
     fugaEsposto: 0.45, fugaRif: 0.04,         // SB scampa alla punizione da esposto
     parataEsposto: 0.50,                       // PR para la stoccata sull'esposto
     reachStretta: 0.45, reachVel: 0.03,        // a misura stretta l'affondo raggiunge chi arretra
-    cavazioneSpada: 0.55, cavVel: 0.03         // spada: l'attacco cava la presa di ferro e arriva prima
+    cavazioneSpada: 0.55, cavVel: 0.03,        // spada: l'attacco cava la presa di ferro e arriva prima
+    ktParata: 0.50, ktRif: 0.03,               // controtempo: para l'attacco semplice (parata preparata)
+    ktVsArr: 0.70, ktTec: 0.02                 // controtempo: para l'arresto e risponde
   },
   AI_NOISE_BASE: 0.15, AI_NOISE_STEP: 0.05, AI_NOISE_MIN: 0.04,
   // --- modello dell'avversario (F3): tutte le manopole qui ---

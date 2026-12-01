@@ -86,6 +86,10 @@ function contested2(code,b){ // EV della cella contesa per l'IA
     case 'C:finta_R':  return 2*clamp(P.fintaVsParata+s1.tec*P.fintaTec-s0.rif*P.fintaDifRif+(foil?0.05:0),0,1)-1;
     case 'C:ferro_R':  return 2*clamp(P.ferroVsFinta+s1.rif*P.ferroRif,0,1)-1;
     case 'C:ferro_L':  return 1-2*clamp(P.ferroVsFinta+s0.rif*P.ferroRif+bonus('ferro'),0,1);
+    case 'C:ktpar_R':  return 2*clamp(P.ktParata+s1.rif*P.ktRif,0,1)-1;
+    case 'C:ktpar_L':  return 1-2*clamp(P.ktParata+s0.rif*P.ktRif+bonus('parata'),0,1);
+    case 'C:kt_R':     return 2*clamp(P.ktVsArr+s1.tec*P.ktTec,0,1)-1;
+    case 'C:kt_L':     return 1-2*clamp(P.ktVsArr+s0.tec*P.ktTec+bonus('ct'),0,1);
   }
   return 0;
 }

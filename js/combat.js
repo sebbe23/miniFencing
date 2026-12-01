@@ -69,7 +69,7 @@ export function validActs(side){
   const b=G.bout, gap=b.pos[1]-b.pos[0], d=gapToDist(gap);
   const v=new Set(['PR','CT','SB','BR']);
   if(d>=1) v.add('SF');
-  if(d>=1&&d<=2){ v.add('AT'); v.add('FA'); v.add('PF'); v.add('RM'); }
+  if(d>=1&&d<=2){ v.add('AT'); v.add('FA'); v.add('PF'); v.add('KT'); v.add('RM'); }
   else if(d===3){ v.add('AT'); }                 // marcia / frecciata
   else if(d===0){ v.add('AT'); v.add('PF'); v.add('RM'); }
   if((side===0?b.breathe[0]:b.breathe[1])<=0) v.delete('BR');
@@ -187,6 +187,10 @@ export function resolveTurn(aL,aR){
       case 'C:finta_R':{ let p=P.fintaVsParata+statOf(1,'tec')*P.fintaTec-statOf(0,'rif')*P.fintaDifRif+(b.weapon==='fioretto'?0.05:0); return roll()<p?'R~':'L*'; }
       case 'C:ferro_R':{ let p=P.ferroVsFinta+statOf(1,'rif')*P.ferroRif; return roll()<p?'R':'L'; }
       case 'C:ferro_L':{ let p=P.ferroVsFinta+statOf(0,'rif')*P.ferroRif+bonus('ferro'); return roll()<p?'L':'R'; }
+      case 'C:ktpar_R':{ let p=P.ktParata+statOf(1,'rif')*P.ktRif; return roll()<p?'R*':'L'; }
+      case 'C:ktpar_L':{ let p=P.ktParata+statOf(0,'rif')*P.ktRif+bonus('parata'); return roll()<p?'L*':'R'; }
+      case 'C:kt_R':{ let p=P.ktVsArr+statOf(1,'tec')*P.ktTec; return roll()<p?'R*':'L'; }
+      case 'C:kt_L':{ let p=P.ktVsArr+statOf(0,'tec')*P.ktTec+bonus('ct'); return roll()<p?'L*':'R'; }
     }
     return c;
   }
