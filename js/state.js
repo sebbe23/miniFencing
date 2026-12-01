@@ -11,7 +11,9 @@ export const G = {
   screen:'title', weapon:null, name:'Tiratore',
   stats:{vel:3,tec:3,rif:3,con:3},
   pts:0,                       // punti allenamento (portafoglio: vittorie, lezioni, riflessi)
-  perks:{},                    // {perkId:true} — perk della Scuola di scherma
+  perks:{},                    // {nodeId:true} — nodi presi nell'albero della Scuola
+  stili:[],                    // Stili portati in pedana (1, o 2 con un ramo completo)
+  refundNote:0,                // ◆ rimborsati dal vecchio albero (avviso da mostrare una volta)
   lessons:{},                  // {capId:true} — capitoli completati
   trainPassed:false,           // premio una-tantum dei riflessi già riscosso
   trainBest:0,                 // record del minigioco riflessi
@@ -42,7 +44,7 @@ export const G = {
 export function resetCareer(weapon,name){
   G.weapon=weapon; G.name=name;
   G.stats={vel:3,tec:3,rif:3,con:3}; G.pts=0;
-  G.perks={}; G.lessons={}; G.trainPassed=false; G.trainBest=0;
+  G.perks={}; G.stili=[]; G.refundNote=0; G.lessons={}; G.trainPassed=false; G.trainBest=0;
   G.wins=0; G.losses=0; G.titles=0; G.tier=0;
   G.circuit=0; G.tourn=0; G.rival=null; G.elite=false;
   G.lessonDone=false;

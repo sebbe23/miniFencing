@@ -264,23 +264,30 @@ button.opt.off{opacity:.4;filter:grayscale(.7)}
 .thrOn{color:var(--brass)}
 .thrOff{color:var(--dim)}
 #schStats .statrow .sname{width:120px}
-/* --- albero perk a nodi collegati --- */
-#schTree{display:flex;gap:8px;align-items:flex-start}
-.tbranch{flex:1;display:flex;flex-direction:column;align-items:center}
-.tbhead{font-size:13px;color:var(--dim);text-transform:uppercase;margin-bottom:6px}
-.tnode{width:64px;min-height:56px;padding:4px;display:flex;flex-direction:column;align-items:center;
-  justify-content:center;gap:2px;background:var(--panel2);border:3px solid var(--line);border-radius:6px;
-  box-shadow:inset 2px 2px 0 var(--bevel-hi),inset -2px -2px 0 var(--bevel-lo)}
-.tnode .tico{font-size:20px;line-height:1}
-.tnode .tcost{font-size:12px;color:var(--brass)}
-.tnode.owned{border-color:var(--brassdim);background:#2a2618}
-.tnode.owned .tcost{color:var(--green)}
-.tnode.buyable{border-color:var(--brass)}
-.tnode.locked{opacity:.45}
-.tnode.sel{outline:3px solid var(--yellow);outline-offset:1px}
-.tlink{width:4px;height:12px;background:var(--line)}
-.tlink.on{background:var(--brassdim)}
-.tnode.justBought{animation:perkglow 1.2s ease-out}
+/* --- albero della Scuola: rete radiale in SVG --- */
+#schTree{background:var(--panel);border:3px solid var(--line);border-radius:6px;padding:8px;
+  box-shadow:inset 2px 2px 0 var(--bevel-hi),inset -2px -2px 0 var(--bevel-lo);display:flex;flex-direction:column;gap:6px}
+#schTree .thud{display:flex;flex-direction:column;gap:3px}
+#schTree .bar{height:8px;background:var(--panel2);border:2px solid var(--line)}
+#schTree .bar i{display:block;height:100%;background:var(--brass);transition:width .3s}
+.tsvg{display:block;width:100%;max-width:460px;height:auto;margin:0 auto;touch-action:manipulation}
+.tsvg .tlbl{font-family:"VT323","Courier New",monospace;font-size:19px;letter-spacing:.08em}
+.tnode{cursor:pointer}
+.tnode:focus{outline:none}
+.tnode:focus-visible .ring{stroke:var(--yellow);stroke-width:4}
+.tnode.buyable .halo{animation:thalo 1.4s ease-in-out infinite}
+@keyframes thalo{0%,100%{opacity:.3}50%{opacity:1}}
+.tnode.justBought{animation:tpop .5s ease-out;transform-box:fill-box;transform-origin:center}
+@keyframes tpop{0%{transform:scale(1)}40%{transform:scale(1.4)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.tnode.buyable .halo,.tnode.justBought{animation:none}}
+.thint{text-align:center}
+.tslotrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.tslot{flex:1;min-width:120px;border:2px dashed var(--line);border-radius:4px;padding:6px 8px;font-size:14px}
+.tslot.on{border-style:solid;border-color:var(--yellow);color:var(--yellow);cursor:pointer}
+#schDetail h3{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin:2px 0}
+#schDetail .tkind{font-size:12px;border:2px solid currentColor;padding:0 5px;text-transform:uppercase;letter-spacing:.06em}
+#schDetail .tdesc{font-size:15px;margin:4px 0}
+#schDetail .tprice{color:var(--danger)}
 /* righe effetto prima → dopo nel pannello dettaglio */
 .effline{display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:14px;border-bottom:1px solid var(--line)}
 .effline .elbl{flex:1;color:var(--dim)}
